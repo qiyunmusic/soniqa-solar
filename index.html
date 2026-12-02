@@ -2201,8 +2201,17 @@ document.querySelectorAll(".inst").forEach(btn => {
 
 document.getElementById("enterBtn").addEventListener("click", () => {
   trackEvent("enter", (Date.now() - OPENED_AT) / 1000);
+  /* 必须在真实点击手势中立即启动音频：iOS Safari 等浏览器
+     不允许把 AudioContext.resume() 延迟到 setTimeout 后再执行。 */
   mask.classList.add("hide");
-  setTimeout(startAudio, 120);
+  try {
+    const audioStart = startAudio();
+    if (audioStart && typeof audioStart.catch === "function") {
+      audioStart.catch(err => console.warn("音频启动失败，可在主页面再次点击播放", err));
+    }
+  } catch (err) {
+    console.warn("音频初始化失败，可在主页面再次点击播放", err);
+  }
 });
 
 /* 点「古琴」听一声：只取一个音的起头，不整句放。

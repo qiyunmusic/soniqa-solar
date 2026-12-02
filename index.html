@@ -8,6 +8,8 @@
 <meta name="description" content="Soniqa Solartime 声境时序钟。由节气与时辰驱动的一段古琴声境。">
 <meta property="og:title" content="Soniqa Solartime · 声境时序钟">
 <meta property="og:description" content="循节气日光，造时序声境。">
+<meta property="og:url" content="https://qiyunmusic.github.io/soniqa-solar/">
+<link rel="canonical" href="https://qiyunmusic.github.io/soniqa-solar/">
 <meta property="og:type" content="website">
 <title>Soniqa Solartime · 声境时序钟</title>
 <style>
@@ -59,21 +61,22 @@
     font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,"PingFang SC",serif;
     color:var(--text);
     -webkit-font-smoothing:antialiased;
-    display:flex;flex-direction:column;
+    display:flex;flex-direction:column;justify-content:center;
     height:100vh;
     height:100dvh;
     background:var(--page-bg);
-    padding-top:env(safe-area-inset-top);
+    padding-top:calc(54px + env(safe-area-inset-top));
     padding-bottom:env(safe-area-inset-bottom);
     user-select:none;
   }
 
   header{
-    flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    position:absolute;top:0;left:0;right:0;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;
     padding:14px 22px 0;
   }
   .brand{
-    font-size:13.5px;letter-spacing:.26em;color:rgba(var(--ink-rgb),.62);
+    font-size:13.5px;letter-spacing:.26em;color:rgba(var(--ink-rgb),.74);
     display:flex;align-items:center;gap:9px;
   }
   .brand-mark{
@@ -84,7 +87,7 @@
   }
   .live{
     flex:0 0 auto;white-space:nowrap;
-    display:flex;align-items:center;gap:6px;font-size:13px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.62);
+    display:flex;align-items:center;gap:6px;font-size:13.5px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.74);
     font-family:-apple-system,"PingFang SC",sans-serif;
   }
   .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.35;transition:opacity .4s,box-shadow .4s}
@@ -92,21 +95,22 @@
   @keyframes breath{0%,100%{opacity:1}50%{opacity:.35}}
 
   .stage{
-    flex:1 1 auto;position:relative;display:flex;align-items:center;justify-content:center;
-    min-height:0;padding:26px 0 6px;
+    flex:0 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:0;padding:6px 0 4px;
   }
   /* 圈外顶部：时辰名 + 时段 + 所宜 */
   .above{
-    position:absolute;top:2px;left:0;right:0;height:26px;z-index:3;
+    position:static;z-index:3;margin-bottom:10px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     pointer-events:none;
   }
   .above-time{
-    font-size:13px;letter-spacing:.1em;color:rgba(var(--ink-rgb),.62);
+    font-size:14px;letter-spacing:.1em;color:rgba(var(--ink-rgb),.78);
     font-family:-apple-system,"PingFang SC",sans-serif;
   }
 
-  .wheel{position:relative;width:100%;height:100%;max-width:560px;display:grid;place-items:center}
+  .wheel{position:relative;display:grid;place-items:center;
+  width:min(86vw,56vh,540px);aspect-ratio:1/1;max-width:540px}
   canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
 
   .center{
@@ -119,10 +123,10 @@
     text-shadow:0 0 26px rgba(var(--gold-rgb),.18);
   }
   .shichen{
-    margin-top:9px;font-size:13px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.62);text-indent:.06em;
+    margin-top:9px;font-size:13.5px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.74);text-indent:.06em;
   }
   .hint-line{
-    margin-top:8px;font-size:13px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.62);
+    margin-top:8px;font-size:13.5px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.74);
     font-family:-apple-system,"PingFang SC",sans-serif;
   }
   .meridian{
@@ -135,8 +139,8 @@
   }
 
   .panel{
-    flex:0 0 auto;padding:0 24px 18px;
-    display:flex;flex-direction:column;gap:12px;
+    flex:0 0 auto;padding:0 24px 20px;
+    display:flex;flex-direction:column;gap:14px;
     max-width:560px;width:100%;margin:0 auto;
   }
 
@@ -157,11 +161,11 @@
 
   .title-right{flex:1 1 auto;text-align:left;padding-left:4px}
   .now-title{
-    font-size:13px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.62);
+    font-size:14px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.76);
     font-family:-apple-system,"PingFang SC",sans-serif;
   }
   .now-inst{
-    font-size:14px;letter-spacing:.3em;color:var(--gold);margin-top:6px;text-indent:.3em;
+    font-size:15px;letter-spacing:.3em;color:var(--gold);margin-top:6px;text-indent:.3em;
     text-shadow:0 0 18px rgba(var(--gold-rgb),.20);
   }
   /* 点一下听一声：只给古琴挂这个记号，手碟没有素材就不挂 */
@@ -171,19 +175,19 @@
   .meta-right{text-align:right;margin-top:-2px}
 
   .more{
-    text-align:center;font-size:13px;letter-spacing:.1em;
-    color:rgba(var(--ink-rgb),.62);font-family:-apple-system,"PingFang SC",sans-serif;
+    text-align:center;font-size:13.5px;letter-spacing:.1em;
+    color:rgba(var(--ink-rgb),.74);font-family:-apple-system,"PingFang SC",sans-serif;
   }
   .site{
     display:inline;text-decoration:none;margin-left:7px;
-    font-size:13px;letter-spacing:.08em;color:var(--gold);opacity:.82;
+    font-size:12.6px;letter-spacing:.08em;color:var(--gold);opacity:.82;
   }
   .site:active{opacity:1}
 
   /* 年之线：圆盘是一天，横线是一年 */
   .now-line{
-    text-align:center;font-size:12.5px;line-height:1.75;letter-spacing:.1em;
-    color:rgba(var(--ink-rgb),.46);margin:10px 26px 12px;
+    text-align:center;font-size:14px;line-height:1.7;letter-spacing:.1em;
+    color:rgba(var(--ink-rgb),.68);margin:12px 26px 14px;
   }
   .yearbar{
     flex:0 0 auto;width:100%;max-width:330px;margin:-4px auto 0;padding:0 24px 26px;
@@ -242,8 +246,8 @@
     padding:12px 34px;border-radius:26px;
   }
   .tsheet .close:active{background:rgba(var(--gold-rgb),.08)}
-  .date{font-size:13px;letter-spacing:.08em;color:rgba(var(--ink-rgb),.62);font-family:-apple-system,"PingFang SC",sans-serif}
-  .until{font-size:13px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.62);margin-top:4px;font-family:-apple-system,"PingFang SC",sans-serif}
+  .date{font-size:14px;letter-spacing:.08em;color:rgba(var(--ink-rgb),.76);font-family:-apple-system,"PingFang SC",sans-serif}
+  .until{font-size:14px;letter-spacing:.06em;color:rgba(var(--ink-rgb),.76);margin-top:4px;font-family:-apple-system,"PingFang SC",sans-serif}
 
   .slider-row{display:flex;align-items:center;gap:12px}
   .slider-label{flex:0 0 auto;font-size:13px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.62);font-family:-apple-system,"PingFang SC",sans-serif}
@@ -278,7 +282,7 @@
     background:rgba(var(--gold-rgb),.035);
     font-family:inherit;
   }
-  .yiji .k{font-size:13px;letter-spacing:.2em;color:rgba(var(--ink-rgb),.62);text-indent:.2em}
+  .yiji .k{font-size:14.5px;letter-spacing:.2em;color:rgba(var(--ink-rgb),.76);text-indent:.2em}
   .yiji .v{font-size:21px;letter-spacing:.24em;color:var(--gold);text-indent:.24em;
     text-shadow:0 0 22px rgba(var(--gold-rgb),.24)}
 
@@ -305,7 +309,7 @@
   }
   .span-line{
     padding:0 18px;white-space:normal;
-    font-size:13px;letter-spacing:.02em;color:rgba(var(--ink-rgb),.62);margin-top:6px;
+    font-size:14px;letter-spacing:.02em;color:rgba(var(--ink-rgb),.76);margin-top:6px;
     font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.5;max-width:100%;margin-left:auto;
   }
 
@@ -1776,6 +1780,23 @@ const SP_URL = "https://dmbgxslmyloqfjiirwzb.supabase.co";
 const SP_KEY = "sb_publishable_LVsJL0d2gaa-yaeFz9GHYg_0oiQdteX";
 
 const TRACK = { on: false, sid: null, did: null, dur: 0, q: [] };
+const OPENED_AT = Date.now();
+
+/* 这次从哪来：显式 ?src= 优先，其次试听副本，再次站点特征 */
+function detectSrc() {
+  try {
+    const p = new URLSearchParams(location.search);
+    const s = p.get("src");
+    if (s) return String(s).slice(0, 24);
+    if (typeof S !== "undefined" && typeof S.trial === "number"
+        && S.trial >= 0 && S.trial < SHICHEN.length) {
+      return "trial_" + SHICHEN[S.trial].n;
+    }
+    if (location.hostname.endsWith("github.io")) return "github";
+    if (location.hostname.endsWith(".netlify.app")) return "netlify";
+    return "direct";
+  } catch (e) { return "unknown"; }
+}
 
 function trackSend(rows) {
   if (!TRACK.on || !rows || !rows.length) return;
@@ -1809,7 +1830,7 @@ function flushQueue() {
   trackSend(q);
 }
 
-function trackEvent(ev) {
+function trackEvent(ev, durOverride) {
   if (!TRACK.on) return;
   /* 现算时辰，不读 DOM、也不依赖 S 是否已刷新，任何时刻上报都准 */
   const now = new Date();
@@ -1819,8 +1840,12 @@ function trackEvent(ev) {
     session_id: TRACK.sid,
     device_id: TRACK.did,
     event: ev,
-    dur_sec: Math.round(TRACK.dur),
-    shichen: sc.n + half
+    dur_sec: Math.round(durOverride != null ? durOverride : TRACK.dur),
+    shichen: sc.n + half,
+    tz: TRACK.tz,
+    local_hour: now.getHours(),
+    src: TRACK.src,
+    audio_fail: ev === "audio_fail"
   }]);
 }
 
@@ -1834,6 +1859,8 @@ function trackEvent(ev) {
     }
     TRACK.sid = "s_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     TRACK.q = JSON.parse(localStorage.getItem("sq_q") || "[]");
+    TRACK.tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+    TRACK.src = detectSrc();
     TRACK.on = true;
   } catch (e) { TRACK.on = false; }
   trackEvent("open");
@@ -1862,7 +1889,7 @@ async function startAudio() {
   if (!ac) buildAudio();
   if (ac.state === "suspended") await ac.resume();
   if (!S.bufReady) {
-    try { await loadRealLayers(); } catch (e) { console.warn("素材解码失败，回退合成音", e); }
+    try { await loadRealLayers(); } catch (e) { console.warn("素材解码失败，回退合成音", e); trackEvent("audio_fail"); }
     S.bufReady = true;
   }
   S.playing = true;
@@ -1964,6 +1991,7 @@ document.querySelectorAll(".inst").forEach(btn => {
 });
 
 document.getElementById("enterBtn").addEventListener("click", () => {
+  trackEvent("enter", (Date.now() - OPENED_AT) / 1000);
   mask.classList.add("hide");
   setTimeout(startAudio, 120);
 });

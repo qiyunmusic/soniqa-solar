@@ -9,8 +9,22 @@
 /* 首帧就按昼夜定底色，避免先闪一下黑底再跳暖色 */
 (function(){
   try{
-    var d=new Date(), h=d.getHours()+d.getMinutes()/60;
-    window.__isDay = h>=6.5 && h<18.5;
+    var d=new Date(), rad=Math.PI/180;
+    /* 首屏定位尚未回来，先用北京坐标按当日日出日落估一次，避免先黑/先白闪 */
+    var lat=39.9042*rad, lon=116.4074;
+    var n=Math.floor((d-new Date(d.getFullYear(),0,1))/864e5)+1;
+    var g=2*Math.PI/365*(n-1);
+    var eot=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+    var dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+    var h0=-0.833*rad, cosH=(Math.sin(h0)-Math.sin(lat)*Math.sin(dec))/(Math.cos(lat)*Math.cos(dec));
+    var rise=390, set=1110;
+    if(cosH<1 && cosH>-1){
+      var H=Math.acos(cosH)/rad, tz=-d.getTimezoneOffset();
+      rise=((720-4*(lon+H)-eot)+tz+1440)%1440;
+      set =((720-4*(lon-H)-eot)+tz+1440)%1440;
+    } else if(cosH<=-1){ rise=0; set=1440; } else { rise=1440; set=0; }
+    var hm=d.getHours()*60+d.getMinutes();
+    window.__isDay = hm>=rise && hm<set;
     document.documentElement.style.backgroundColor = window.__isDay ? "#F5F0E6" : "#08090B";
   }catch(e){ window.__isDay=false; }
 })();
@@ -566,7 +580,43 @@ const GENG = { 10: "一更", 11: "二更", 0: "三更", 1: "四更", 2: "五更"
    两处修正：经度差（每度 4 分钟）+ 均时差（一年里在 -16 到 +14 分钟之间摆）。
    拿得到地理定位就用真实经度；拿不到就按时区中央经线，只修均时差。 */
 let solarLon = null;
+let solarLat = null;
 let solarShift = 0;
+
+/* 无定位时的兜底坐标：北京（用户所在地） */
+const FALLBACK_LAT = 39.9042, FALLBACK_LON = 116.4074;
+
+/* 当日日出/日落（本地钟表分钟 0–1440），NOAA 简化太阳位置算法。
+   h0=-0.833° 计入大气折射；极昼恒昼、极夜恒夜。结果按日期缓存。 */
+let sunCache = { date: "", rise: 390, set: 1110 };
+function sunTimes(date) {
+  const lat = solarLat === null ? FALLBACK_LAT : solarLat;
+  const lon = solarLon === null ? FALLBACK_LON : solarLon;
+  const key = date.getFullYear() + "-" + date.getMonth() + "-" + date.getDate();
+  if (sunCache.date === key) return sunCache;
+  const rad = Math.PI / 180;
+  const n = Math.floor((date - new Date(date.getFullYear(), 0, 1)) / 86400000) + 1;
+  const gamma = 2 * Math.PI / 365 * (n - 1);
+  const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+  const dec = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const h0 = -0.833 * rad;
+  const latR = lat * rad;
+  const cosH = (Math.sin(h0) - Math.sin(latR) * Math.sin(dec)) / (Math.cos(latR) * Math.cos(dec));
+  let rise, set;
+  if (cosH >= 1) { rise = 1440; set = 0; }          /* 极夜 */
+  else if (cosH <= -1) { rise = 0; set = 1440; }    /* 极昼 */
+  else {
+    const H = Math.acos(cosH) / rad;
+    const tz = -date.getTimezoneOffset();
+    rise = (720 - 4 * (lon + H) - eqTime) + tz;
+    set  = (720 - 4 * (lon - H) - eqTime) + tz;
+  }
+  sunCache = { date: key, rise: ((rise % 1440) + 1440) % 1440, set: ((set % 1440) + 1440) % 1440 };
+  return sunCache;
+}
 
 function stdOffsetMin() {
   const y = new Date().getFullYear();
@@ -607,7 +657,15 @@ function askLocation() {
   if (!navigator.geolocation) return;
   try {
     navigator.geolocation.getCurrentPosition(
-      function (pos) { solarLon = pos.coords.longitude; updateSolarShift(new Date()); },
+      function (pos) {
+        solarLon = pos.coords.longitude;
+        solarLat = pos.coords.latitude;
+        sunCache.date = "";                       /* 坐标变了，清掉日出日落缓存 */
+        updateSolarShift(new Date());
+        if (typeof applyDayNight === "function") applyDayNight();
+        const sheet = document.getElementById("tsheet");
+        if (sheet && sheet.classList.contains("on") && typeof buildTermGrid === "function") buildTermGrid();
+      },
       function () {},
       { timeout: 8000, maximumAge: 900000 }
     );
@@ -1834,11 +1892,13 @@ if (langBtn) langBtn.addEventListener("click", () => {
   applyLang();
 });
 
-/* ---- 昼 / 夜：白天走纸色，入夜回墨色。6:30 之前、18:30 之后算夜 ---- */
+/* ---- 昼 / 夜：按所在地真实日出日落判定。太阳在地平线以上走纸色，落山后回墨色；
+   夏天晚落山、冬天早落山自动适配。拿不到定位时用北京坐标兜底。 */
 function applyDayNight() {
-  const vn = viewNow();
-  const hm = vn.getHours() + vn.getMinutes() / 60;
-  const isDay = hm >= 6.5 && hm < 18.5;
+  const now = new Date();
+  const st = sunTimes(now);
+  const hm = now.getHours() * 60 + now.getMinutes();
+  const isDay = hm >= st.rise && hm < st.set;
   document.body.classList.toggle("day", isDay);
   document.documentElement.style.backgroundColor = isDay ? "#F5F0E6" : "#08090B";
   const m = document.querySelector('meta[name="theme-color"]');
@@ -2376,6 +2436,7 @@ resize();
 draw();
 refreshHUD();
 buildYearLine(true);
+askLocation();                 /* 首屏异步取定位，回来后按真实经纬度纠正昼夜 */
 setInterval(refreshHUD, 8000);
 setInterval(buildYearLine, 60000);
 </script>

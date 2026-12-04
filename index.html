@@ -154,7 +154,7 @@
     max-width:560px;width:100%;margin:0 auto;
   }
 
-  .transport{display:flex;align-items:center;gap:14px}
+  .transport{display:flex;align-items:center;justify-content:center;gap:16px}
   .play{
     flex:0 0 auto;height:52px;border-radius:26px;
     border:1px solid var(--line);
@@ -194,10 +194,10 @@
   }
   .site:active{opacity:1}
 
-  /* 此刻两句：排在古琴右侧的空白处 */
+  /* 此刻两句：居中，金色同节气大字 */
   .now-line{
-    flex:1 1 auto;text-align:right;font-size:12.5px;line-height:1.6;letter-spacing:.06em;
-    color:rgba(var(--ink-rgb),.72);
+    flex:1 1 auto;text-align:center;font-size:14px;line-height:1.7;letter-spacing:.06em;
+    color:var(--gold);
   }
   .yearbar{
     flex:0 0 auto;width:100%;max-width:330px;margin:-4px auto 0;padding:0 24px 26px;
@@ -326,7 +326,7 @@
 
 
   /* 白天补丁：浅底上 .42/.62 的半透明字会发灰，统一提一档 */
-  body.day .live,body.day .above-time,body.day .now-title,body.day .now-line,
+  body.day .live,body.day .above-time,body.day .now-title,
   body.day .date,body.day .until,body.day .span-line,body.day .lon-line,
   body.day .tip,body.day .more{color:rgba(42,33,24,.86)}
   body.day .mask-cn,body.day .mask-inner p{color:rgba(42,33,24,.82)}
@@ -361,19 +361,15 @@
     .yearbar{max-width:340px;margin-top:14px;padding:0 24px 16px}
 
     .panel{padding:0 22px 20px;gap:18px}
-    .transport{gap:12px;flex-wrap:wrap}
+    .transport{gap:14px;flex-wrap:wrap}
     .play{height:54px;padding:0 18px;font-size:15px;border-radius:27px}
     .now-title{font-size:15.5px}
     .now-inst{font-size:18px;margin-top:7px}
-    .now-line{flex:1 1 100%;font-size:14px;line-height:1.65;letter-spacing:.05em;text-align:right;margin-top:10px}
+    .now-line{font-size:14px;line-height:1.7;letter-spacing:.05em;text-align:center}
     .meta-right{margin-top:2px}
     .date{font-size:16.5px}
     .until{font-size:16.5px;margin-top:6px}
     .span-line{font-size:15px;margin-top:8px}
-
-    .yiji{height:60px;gap:16px;border-radius:14px}
-    .yiji .k{font-size:16.5px}
-    .yiji .v{font-size:26px}
 
     .more{font-size:14.5px}
     .site{font-size:14px}
@@ -407,14 +403,7 @@
 </div>
 
 <div class="panel">
-  <div class="transport">
-    <button class="play" id="playBtn"><span class="glyph"></span><span id="playTxt">开始聆听</span></button>
-    <div class="title-right">
-      <div class="now-title" id="tipTxt">炉火微弱</div>
-      <div class="now-inst tap" id="instTxt">古琴</div>
-    </div>
-    <div class="now-line">此刻的节气与时辰，<br>正织成一段只属于当下的声境。</div>
-  </div>
+  <div class="now-line">此刻的节气与时辰，<br>正织成一段只属于当下的声境。</div>
 
   <div class="meta-right">
     <div class="date" id="dateTxt">2026年11月22日 周日</div>
@@ -422,9 +411,12 @@
     <div class="span-line" id="spanTxt"></div>
   </div>
 
-  <div class="yiji">
-    <span class="k" id="yijiK">小雪所宜</span>
-    <span class="v" id="sceneLabel">围炉</span>
+  <div class="transport">
+    <button class="play" id="playBtn"><span class="glyph"></span><span id="playTxt">开始聆听</span></button>
+    <div class="title-right">
+      <div class="now-title" id="tipTxt">炉火微弱</div>
+      <div class="now-inst tap" id="instTxt">古琴</div>
+    </div>
   </div>
 
   <div class="more">更多声境音乐<a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a></div>

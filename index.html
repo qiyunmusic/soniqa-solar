@@ -338,40 +338,42 @@
     body{
       padding-top:calc(46px + env(safe-area-inset-top));
       padding-bottom:calc(16px + env(safe-area-inset-bottom));
-      justify-content:space-evenly;
+      justify-content:center;
+      overflow-y:auto;
+      -webkit-overflow-scrolling:touch;
     }
     header{padding:12px 20px 0}
     .brand{font-size:19px;letter-spacing:.22em;gap:12px}
     .brand-mark{width:48px;height:48px}
     .live{font-size:14px;letter-spacing:.12em}
 
-    .stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:2px 0}
-    .above{margin-bottom:18px}
+    .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0}
+    .above{margin-bottom:14px}
     .above-time{font-size:18.5px;letter-spacing:.08em}
 
-    .wheel{width:min(80vw,50vh);max-width:380px}
+    .wheel{width:min(78vw,290px);height:min(78vw,290px);max-width:290px;max-height:290px}
 
-    .term-name{font-size:56px;letter-spacing:.22em}
-    .shichen{margin-top:13px;font-size:20px}
-    .hint-line{margin-top:11px;font-size:19px}
-    .meridian,.yishi{font-size:17px}
+    .term-name{font-size:48px;letter-spacing:.22em}
+    .shichen{margin-top:12px;font-size:18.5px}
+    .hint-line{margin-top:10px;font-size:17.5px}
+    .meridian,.yishi{font-size:16px}
 
-    .yearbar{max-width:340px;margin-top:16px;padding:0 24px 24px}
+    .yearbar{max-width:340px;margin-top:14px;padding:0 24px 16px}
 
-    .panel{padding:0 22px 24px;gap:22px}
+    .panel{padding:0 22px 20px;gap:18px}
     .transport{gap:12px;flex-wrap:wrap}
-    .play{height:56px;padding:0 18px;font-size:15px;border-radius:28px}
+    .play{height:54px;padding:0 18px;font-size:15px;border-radius:27px}
     .now-title{font-size:15.5px}
-    .now-inst{font-size:18.5px;margin-top:7px}
+    .now-inst{font-size:18px;margin-top:7px}
     .now-line{flex:1 1 100%;font-size:14px;line-height:1.65;letter-spacing:.05em;text-align:right;margin-top:10px}
     .meta-right{margin-top:2px}
     .date{font-size:16.5px}
     .until{font-size:16.5px;margin-top:6px}
     .span-line{font-size:15px;margin-top:8px}
 
-    .yiji{height:62px;gap:16px;border-radius:14px}
+    .yiji{height:60px;gap:16px;border-radius:14px}
     .yiji .k{font-size:16.5px}
-    .yiji .v{font-size:27px}
+    .yiji .v{font-size:26px}
 
     .more{font-size:14.5px}
     .site{font-size:14px}

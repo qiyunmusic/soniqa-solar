@@ -66,22 +66,21 @@
   }
 
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;background:var(--bg);overflow:hidden}
+  html,body{min-height:100%;background:var(--bg)}
   body{
     font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,"PingFang SC",serif;
     color:var(--text);
     -webkit-font-smoothing:antialiased;
-    display:flex;flex-direction:column;justify-content:center;
-    height:100vh;
-    height:100dvh;
+    display:flex;flex-direction:column;
+    min-height:100vh;
+    min-height:100dvh;
     background:var(--page-bg);
-    padding-top:calc(54px + env(safe-area-inset-top));
     padding-bottom:env(safe-area-inset-bottom);
     user-select:none;
   }
 
   header{
-    position:absolute;top:0;left:0;right:0;z-index:5;
+    flex:0 0 auto;
     display:flex;align-items:center;justify-content:space-between;
     padding:14px 22px 0;
   }
@@ -105,7 +104,7 @@
   @keyframes breath{0%,100%{opacity:1}50%{opacity:.35}}
 
   .stage{
-    flex:0 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    flex:1 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
     min-height:0;padding:6px 0 4px;
   }
   /* 圈外顶部：时辰名 + 时段 + 所宜 */
@@ -327,9 +326,7 @@
   /* ============ 手机端排版：放大字号与圆盘、收紧间距 ============ */
   @media (max-width:640px){
     body{
-      padding-top:calc(66px + env(safe-area-inset-top));
       padding-bottom:calc(16px + env(safe-area-inset-bottom));
-      justify-content:center;
       overflow-y:auto;
       -webkit-overflow-scrolling:touch;
     }
@@ -344,9 +341,9 @@
 
     .wheel{width:min(78vw,290px);height:min(78vw,290px);max-width:290px;max-height:290px}
 
-    .term-name{font-size:48px;letter-spacing:.22em}
-    .shichen{margin-top:12px;font-size:18.5px}
-    .hint-line{margin-top:10px;font-size:17.5px}
+    .term-name{font-size:40px;letter-spacing:.22em}
+    .shichen{margin-top:10px;font-size:16px}
+    .hint-line{margin-top:8px;font-size:15.5px}
     .meridian,.yishi{font-size:16px}
 
     .yearbar{max-width:340px;margin-top:14px;padding:0 24px 16px}

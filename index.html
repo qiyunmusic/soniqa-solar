@@ -252,6 +252,11 @@
     display:inline-flex;align-items:center;gap:3px;transition:color .3s;
   }
   .yearbar:hover .bar-hint,.yearbar:active .bar-hint{color:var(--gold)}
+  .term-btn-name .bar-arrow{
+    font-size:15px;line-height:1;margin-left:3px;color:rgba(var(--gold-rgb),.6);
+    transition:color .3s,transform .3s;
+  }
+  .yearbar:hover .bar-arrow,.yearbar:active .bar-arrow{color:var(--gold);transform:translateX(2px)}
   .ydots:active span.on{box-shadow:0 0 20px rgba(var(--gold-rgb),.95)}
 
   .tsheet{
@@ -2428,7 +2433,7 @@ function buildYearLine(force) {
     return '<span class="' + cls + '"></span>';
   }).join("");
   const nm = document.getElementById("termBtnName");
-  if (nm) nm.textContent = termName(S.termIdx);
+  if (nm) nm.innerHTML = termName(S.termIdx) + '<span class="bar-arrow">›</span>';
 }
 
 const _yearBar = document.getElementById("yearBar");

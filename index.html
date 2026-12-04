@@ -241,6 +241,10 @@
     opacity:0;pointer-events:none;transition:opacity .32s ease;
   }
   .tsheet.on{opacity:1;pointer-events:auto}
+  /* 白天面板：纸底；夜里维持深色（默认背景） */
+  body.day .tsheet{
+    background:radial-gradient(120% 70% at 50% 0%, #FDFAF3 0%, #F5EEE1 55%, #EDE3D2 100%);
+  }
   .tsheet h3{font-size:18px;letter-spacing:.2em;color:var(--gold);font-weight:400;text-indent:.2em;text-align:center}
   .tsheet .sub{font-size:13px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.62);margin:8px 0 22px;text-align:center}
   /* 二十四节气圆盘：一年走一圈，冬至在正上方 */
@@ -2230,22 +2234,42 @@ function buildTermGrid() {
     return 'M ' + fx(sx) + ' ' + fx(sy) + ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' + fx(ex) + ' ' + fx(ey);
   };
 
+  /* 昼夜配色：白天纸底深墨，夜里深底浅字 */
+  const isDay = document.body.classList.contains("day");
+  const C = isDay ? {
+    on: "#8C6B39", past: "rgba(42,33,24,.80)", fut: "rgba(42,33,24,.42)",
+    tickOn: "rgba(140,107,57,.95)", tickPast: "rgba(122,94,52,.28)", tickFut: "rgba(122,94,52,.14)",
+    ring: "rgba(122,94,52,.22)", ringIn: "rgba(122,94,52,.13)",
+    yang: "rgba(140,107,57,.22)", yin: "rgba(60,95,80,.20)",
+    walk: "rgba(140,107,57,.55)",
+    node: "#8C6B39", nodeLbl: "rgba(42,33,24,.72)",
+    cName: "#8C6B39", cSub: "rgba(42,33,24,.78)", cLeft: "rgba(42,33,24,.50)"
+  } : {
+    on: "#E9C98F", past: "rgba(237,230,218,.84)", fut: "rgba(237,230,218,.56)",
+    tickOn: "rgba(227,192,141,.95)", tickPast: "rgba(237,230,218,.22)", tickFut: "rgba(237,230,218,.11)",
+    ring: "rgba(227,192,141,.22)", ringIn: "rgba(227,192,141,.13)",
+    yang: "rgba(227,192,141,.20)", yin: "rgba(134,172,154,.20)",
+    walk: "rgba(227,192,141,.52)",
+    node: "#E9C98F", nodeLbl: "rgba(237,230,218,.70)",
+    cName: "#E9C98F", cSub: "rgba(237,230,218,.80)", cLeft: "rgba(237,230,218,.55)"
+  };
+
   let o = "";
 
   /* 内外两道底圈 */
-  o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="rgba(227,192,141,.22)" stroke-width="1"/>';
-  o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + RIN + '" fill="none" stroke="rgba(227,192,141,.13)" stroke-width="1"/>';
+  o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="' + C.ring + '" stroke-width="1"/>';
+  o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + RIN + '" fill="none" stroke="' + C.ringIn + '" stroke-width="1"/>';
 
   /* 阴阳消长：冬至一阳生 → 夏至一阴生。0°→180° 阳长（暖金），180°→360° 阴长（冷青） */
-  o += '<path d="' + arcPath(0, 180, RYIN) + '" fill="none" stroke="rgba(227,192,141,.20)" stroke-width="7" stroke-linecap="round"/>';
-  o += '<path d="' + arcPath(180, 360, RYIN) + '" fill="none" stroke="rgba(134,172,154,.20)" stroke-width="7" stroke-linecap="round"/>';
+  o += '<path d="' + arcPath(0, 180, RYIN) + '" fill="none" stroke="' + C.yang + '" stroke-width="7" stroke-linecap="round"/>';
+  o += '<path d="' + arcPath(180, 360, RYIN) + '" fill="none" stroke="' + C.yin + '" stroke-width="7" stroke-linecap="round"/>';
   /* 阴阳节点：冬至(0°) 一阳生，夏至(180°) 一阴生 */
   [[0, "阳", "Yang Rises"], [180, "阴", "Yin Rises"]].forEach(([a, zh, en]) => {
     const [nx, ny] = P(a, RYIN);
-    o += '<circle cx="' + fx(nx) + '" cy="' + fx(ny) + '" r="3.4" fill="#E9C98F"/>';
+    o += '<circle cx="' + fx(nx) + '" cy="' + fx(ny) + '" r="3.4" fill="' + C.node + '"/>';
     const lbl = lang === "zh" ? zh + " · 生" : en;
     const [tx, ty] = P(a, R2 + 12);
-    o += '<text x="' + fx(tx) + '" y="' + fx(ty) + '" fill="rgba(237,230,218,.7)" font-size="9.5" letter-spacing=".8" text-anchor="middle" dominant-baseline="middle" style="font-family:inherit">' + lbl + '</text>';
+    o += '<text x="' + fx(tx) + '" y="' + fx(ty) + '" fill="' + C.nodeLbl + '" font-size="9.5" letter-spacing=".8" text-anchor="middle" dominant-baseline="middle" style="font-family:inherit">' + lbl + '</text>';
   });
 
   /* 已经走过的这一段：从冬至到现在，画成一条弧 */
@@ -2254,7 +2278,7 @@ function buildTermGrid() {
     const [sx, sy] = P(0, R), [ex, ey] = P(curA, R);
     const lg = curA > 180 ? 1 : 0;
     o += '<path d="M ' + fx(sx) + ' ' + fx(sy) + ' A ' + R + ' ' + R + ' 0 ' + lg + ' 1 ' + fx(ex) + ' ' + fx(ey) +
-         '" fill="none" stroke="rgba(227,192,141,.52)" stroke-width="1.8" stroke-linecap="round"/>';
+         '" fill="none" stroke="' + C.walk + '" stroke-width="1.8" stroke-linecap="round"/>';
   }
 
   /* 24 格刻度与名字 */
@@ -2262,8 +2286,8 @@ function buildTermGrid() {
     const a = ang(term[1]);
     const on = (i === S.termIdx);
     const past = !on && a <= curA;
-    const col = on ? "#E9C98F" : (past ? "rgba(237,230,218,.84)" : "rgba(237,230,218,.56)");
-    const tickCol = on ? "rgba(227,192,141,.95)" : (past ? "rgba(237,230,218,.22)" : "rgba(237,230,218,.11)");
+    const col = on ? C.on : (past ? C.past : C.fut);
+    const tickCol = on ? C.tickOn : (past ? C.tickPast : C.tickFut);
     const [x1, y1] = P(a, R), [x2, y2] = P(a, R2);
     o += '<line x1="' + fx(x1) + '" y1="' + fx(y1) + '" x2="' + fx(x2) + '" y2="' + fx(y2) +
          '" stroke="' + tickCol + '" stroke-width="' + (on ? 2.2 : 1) + '"/>';
@@ -2278,8 +2302,8 @@ function buildTermGrid() {
 
   /* 当前那一刻：外圈上的一个金点，点它可以回到当下 */
   const [px, py] = P(curA, R);
-  o += '<circle cx="' + fx(px) + '" cy="' + fx(py) + '" r="9" fill="rgba(227,192,141,.10)" data-cur="1"/>';
-  o += '<circle cx="' + fx(px) + '" cy="' + fx(py) + '" r="3.6" fill="#E9C98F" data-cur="1" style="filter:drop-shadow(0 0 6px rgba(227,192,141,.8))"/>';
+  o += '<circle cx="' + fx(px) + '" cy="' + fx(py) + '" r="9" fill="' + C.on + '" fill-opacity=".10" data-cur="1"/>';
+  o += '<circle cx="' + fx(px) + '" cy="' + fx(py) + '" r="3.6" fill="' + C.on + '" data-cur="1" style="filter:drop-shadow(0 0 6px rgba(227,192,141,.8))"/>';
 
   /* 盘心：此刻是哪一段、走到第几天、下一节气还有多久 */
   const c = currentTerm(Date.now());
@@ -2290,16 +2314,18 @@ function buildTermGrid() {
 
   /* 盘心太极图（低透明度底纹，文字叠于其上） */
   const TCX = 170, TCY = 170, TR = 42, THR = 21, TEYE = 7.5;
-  o += '<circle cx="' + TCX + '" cy="' + TCY + '" r="' + TR + '" fill="rgba(237,230,218,.12)" stroke="rgba(227,192,141,.32)" stroke-width="1"/>';
+  const tj = isDay ? { base: "rgba(122,94,52,.05)", dark: "rgba(42,33,24,.28)", eyeD: "rgba(42,33,24,.55)", eyeL: "rgba(253,250,243,.85)" }
+                   : { base: "rgba(237,230,218,.12)", dark: "rgba(40,32,24,.52)", eyeD: "rgba(40,32,24,.78)", eyeL: "rgba(237,230,218,.72)" };
+  o += '<circle cx="' + TCX + '" cy="' + TCY + '" r="' + TR + '" fill="' + tj.base + '" stroke="rgba(227,192,141,.32)" stroke-width="1"/>';
   o += '<path d="M ' + TCX + ' ' + (TCY - TR) + ' A ' + TR + ' ' + TR + ' 0 0 1 ' + TCX + ' ' + (TCY + TR) +
        ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + TCY +
-       ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + (TCY - TR) + ' Z" fill="rgba(40,32,24,.52)"/>';
-  o += '<circle cx="' + TCX + '" cy="' + (TCY - THR) + '" r="' + TEYE + '" fill="rgba(40,32,24,.78)"/>';
-  o += '<circle cx="' + TCX + '" cy="' + (TCY + THR) + '" r="' + TEYE + '" fill="rgba(237,230,218,.72)"/>';
+       ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + (TCY - TR) + ' Z" fill="' + tj.dark + '"/>';
+  o += '<circle cx="' + TCX + '" cy="' + (TCY - THR) + '" r="' + TEYE + '" fill="' + tj.eyeD + '"/>';
+  o += '<circle cx="' + TCX + '" cy="' + (TCY + THR) + '" r="' + TEYE + '" fill="' + tj.eyeL + '"/>';
 
-  o += '<text x="170" y="160" fill="#E9C98F" font-size="25" letter-spacing="5" text-anchor="middle" style="font-family:inherit">' + termName(S.termIdx) + '</text>';
-  o += '<text x="170" y="184" fill="rgba(237,230,218,.80)" font-size="12.5" letter-spacing="2.2" text-anchor="middle" style="font-family:inherit">' + t("day") + dayNo + t("dayUnit") + '</text>';
-  o += '<text x="170" y="204" fill="rgba(237,230,218,.55)" font-size="11.5" letter-spacing="1.2" text-anchor="middle" style="font-family:inherit">' + leftTxt + '</text>';
+  o += '<text x="170" y="160" fill="' + C.cName + '" font-size="25" letter-spacing="5" text-anchor="middle" style="font-family:inherit">' + termName(S.termIdx) + '</text>';
+  o += '<text x="170" y="184" fill="' + C.cSub + '" font-size="12.5" letter-spacing="2.2" text-anchor="middle" style="font-family:inherit">' + t("day") + dayNo + t("dayUnit") + '</text>';
+  o += '<text x="170" y="204" fill="' + C.cLeft + '" font-size="11.5" letter-spacing="1.2" text-anchor="middle" style="font-family:inherit">' + leftTxt + '</text>';
 
   svg.innerHTML = o;
 

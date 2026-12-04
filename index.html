@@ -1836,7 +1836,7 @@ const I18N = {
     termsTitle: "二十四节气", note: "自冬至起，环上走完一圈，便是一年",
     back: "回到当前", today: "就在今日",
     day: "第 ", dayUnit: " 天", to: "距", longitude: "太阳黄经 ",
-    audition: "试听 · ", meridian: "当令", termsOf: "所宜"
+    audition: "试听 · ", meridian: "当令", termsOf: "所宜", segDays: " 天"
   },
   en: {
     listen: "Begin Listening", mute: "Mute",
@@ -1848,7 +1848,7 @@ const I18N = {
     termsTitle: "24 Solar Terms", note: "From Winter Solstice, one full circle marks a year.",
     back: "Back to Now", today: "Today",
     day: "Day ", dayUnit: "", to: "days to ", longitude: "Solar longitude ",
-    audition: "Audition · ", meridian: " Meridian", termsOf: " · best for"
+    audition: "Audition · ", meridian: " Meridian", termsOf: " · best for", segDays: " days"
   }
 };
 const t = k => I18N[lang][k];
@@ -1947,12 +1947,15 @@ function refreshHUD() {
     return (d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   };
   if (cur && next) {
+    const segDays = Math.round((next.t - cur.t) / 86400000);
     const spanEl = document.getElementById("spanTxt");
     if (lang === "en") {
-      /* 英文分两行：起节气·开始时刻 / 止节气·结束时刻 */
-      spanEl.innerHTML = termName(cur.i) + " · " + fmtT(cur.t) + "<br>" + termName(next.i) + " · " + fmtT(next.t);
+      /* 英文分两行：起节气·开始时刻 / → 止节气·结束时刻 · 跨度天数 */
+      spanEl.innerHTML = termName(cur.i) + " · " + fmtT(cur.t) + "<br>→ " +
+        termName(next.i) + " · " + fmtT(next.t) + " · " + segDays + t("segDays");
     } else {
-      spanEl.textContent = termName(cur.i) + " " + fmtT(cur.t) + " → " + termName(next.i) + " " + fmtT(next.t);
+      spanEl.textContent = termName(cur.i) + " " + fmtT(cur.t) + " → " +
+        termName(next.i) + " " + fmtT(next.t) + " · " + segDays + t("segDays");
     }
   }
 

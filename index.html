@@ -134,8 +134,8 @@
     transform:translateY(-2px);
   }
   .term-name{
-    font-size:32px;letter-spacing:.22em;color:var(--gold);line-height:1.1;
-    text-indent:.22em;
+    font-size:28px;letter-spacing:.2em;color:var(--gold);line-height:1.1;
+    text-indent:.2em;
     text-shadow:0 0 26px rgba(var(--gold-rgb),.18);
   }
   .shichen{
@@ -190,6 +190,11 @@
     font-size:12.6px;letter-spacing:.08em;color:var(--gold);opacity:.82;
   }
   .site:active{opacity:1}
+
+  /* 统一小字：同一无衬线字体、同一基准字号（参照 more 行） */
+  .shichen,.hint-line,.play-main,.play-sub,.now-line,.date,.until,.span-line,.above-time,.more,.site{
+    font-family:-apple-system,"PingFang SC",sans-serif;font-size:13.5px;
+  }
 
   /* 此刻两句：居中，金色同节气大字 */
   .now-line{
@@ -346,13 +351,13 @@
 
     .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0}
     .above{margin-bottom:14px}
-    .above-time{font-size:16px;letter-spacing:.08em}
+    .above-time{font-size:15px;letter-spacing:.08em}
 
     .wheel{width:min(78vw,290px);height:min(78vw,290px);max-width:290px;max-height:290px}
 
-    .term-name{font-size:32px;letter-spacing:.18em}
-    .shichen{margin-top:9px;font-size:13.5px}
-    .hint-line{margin-top:6px;font-size:13px}
+    .term-name{font-size:28px;letter-spacing:.16em}
+    .shichen{margin-top:9px;font-size:15px}
+    .hint-line{margin-top:6px;font-size:15px}
     .meridian,.yishi{font-size:16px}
 
     .yearbar{max-width:340px;margin-top:14px;padding:0 24px 16px}
@@ -1770,7 +1775,7 @@ const I18N = {
     listen: "Begin Listening", mute: "Mute",
     off: "Soundscape Off", on: "Soundscape On", stopped: "Soundscape Stopped",
     moreMusic: "More soundscape music",
-    nowLine: "Born only in this fleeting moment, this sound will never return.<br>Time travels one way — there is no way back.",
+    nowLine: "Each sound arises only in this moment, a voice born just for you.<br>Like your own time, it is a one-way journey — no road leads back.",
     maskTitle: "Solartime", slogan: "A World of Light, A Rhythm of Time.",
     tagline: "It gives light a voice,<br>and time a breath.", enter: "Enter the Soundscape",
     termsTitle: "24 Solar Terms", note: "From Winter Solstice, one full circle marks a year.",

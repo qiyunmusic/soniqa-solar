@@ -355,7 +355,7 @@
 
     .wheel{width:min(78vw,290px);height:min(78vw,290px);max-width:290px;max-height:290px}
 
-    .term-name{font-size:28px;letter-spacing:.16em}
+    .term-name{font-size:22px;letter-spacing:.14em}
     .shichen{margin-top:9px;font-size:15px}
     .hint-line{margin-top:6px;font-size:15px}
     .meridian,.yishi{font-size:16px}
@@ -1601,7 +1601,7 @@ function draw() {
   const R = Math.min(W - 20, H) / 2 - 8;
   const R_TERM = R;          /* 十二时辰汉字：最外一圈 */
   const R_TICK = R - 24;     /* 初/正 二十四格刻度 */
-  const R_WAVE = R * 0.60;   /* 声境呼吸环 */
+  const R_WAVE = R * 0.68;   /* 声境呼吸环 */
 
   // 音量只取一个低频能量值，用来驱动整体的"呼吸幅度"；
   // 环的轮廓由缓慢正弦叠加生成，避免频谱映射出现锯齿与单侧堆积。

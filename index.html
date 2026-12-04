@@ -1940,13 +1940,20 @@ function refreshHUD() {
   }
 
   /* 交节起止：太阳视黄经命中那一刻的本地时间，精确到分 */
+  const MONTHS_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const fmtT = ms => {
     const d = new Date(ms); const p = n => (n < 10 ? "0" : "") + n;
+    if (lang === "en") return MONTHS_EN[d.getMonth()] + " " + d.getDate() + ", " + p(d.getHours()) + ":" + p(d.getMinutes());
     return (d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   };
   if (cur && next) {
-    const spanStr = termName(cur.i) + " " + fmtT(cur.t) + " → " + termName(next.i) + " " + fmtT(next.t);
-    document.getElementById("spanTxt").textContent = spanStr;
+    const spanEl = document.getElementById("spanTxt");
+    if (lang === "en") {
+      /* 英文分两行：起节气·开始时刻 / 止节气·结束时刻 */
+      spanEl.innerHTML = termName(cur.i) + " · " + fmtT(cur.t) + "<br>" + termName(next.i) + " · " + fmtT(next.t);
+    } else {
+      spanEl.textContent = termName(cur.i) + " " + fmtT(cur.t) + " → " + termName(next.i) + " " + fmtT(next.t);
+    }
   }
 
   const lonEl = document.getElementById("lonLine");

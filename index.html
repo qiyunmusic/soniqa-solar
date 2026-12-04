@@ -1813,6 +1813,9 @@ function applyLang() {
   if (typeof buildTermGrid === "function" && document.getElementById("twheel")) {
     try { buildTermGrid(); } catch (e) {}
   }
+  if (typeof buildYearLine === "function") {
+    try { buildYearLine(true); } catch (e) {}
+  }
   const lb = document.getElementById("langBtn");
   if (lb) lb.textContent = lang === "zh" ? "EN" : "中";
 }
@@ -2283,7 +2286,7 @@ function buildYearLine(force) {
   yearIdx = S.termIdx;
   d.innerHTML = TERMS.map((t, i) => {
     const cls = i === S.termIdx ? "on" : (i < S.termIdx ? "past" : "");
-    return '<span class="' + cls + '">' + (cls === "on" ? '<b>' + t[0] + '<s>▾</s></b>' : "") + "</span>";
+    return '<span class="' + cls + '">' + (cls === "on" ? '<b>' + termName(i) + '<s>▾</s></b>' : "") + "</span>";
   }).join("");
   requestAnimationFrame(() => {
     const lb = d.querySelector("b");

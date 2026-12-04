@@ -156,31 +156,22 @@
 
   .transport{display:flex;align-items:center;justify-content:center;gap:16px}
   .play{
-    flex:0 0 auto;height:52px;border-radius:26px;
+    flex:0 0 auto;border-radius:26px;
     border:1px solid var(--line);
     background:linear-gradient(180deg, rgba(var(--gold-rgb),.10), rgba(var(--gold-rgb),.03));
-    color:var(--gold);font-family:inherit;font-size:13.5px;letter-spacing:.2em;
-    padding:0 24px;text-indent:.2em;
-    display:flex;align-items:center;gap:9px;
+    color:var(--gold);font-family:inherit;letter-spacing:.2em;
+    padding:12px 24px;text-indent:.2em;
+    display:flex;align-items:center;gap:12px;
     transition:background .3s,border-color .3s,transform .18s;
   }
   .play:active{transform:scale(.97)}
   .play.on{border-color:rgba(var(--gold-rgb),.4);background:linear-gradient(180deg, rgba(var(--gold-rgb),.2), rgba(var(--gold-rgb),.07))}
-  .glyph{width:0;height:0;border-left:9px solid var(--gold);border-top:6px solid transparent;border-bottom:6px solid transparent;transition:all .2s}
+  .glyph{width:0;height:0;border-left:9px solid var(--gold);border-top:6px solid transparent;border-bottom:6px solid transparent;transition:all .2s;flex:0 0 auto}
   .play.on .glyph{width:8px;height:10px;border-left:2.5px solid var(--gold);border-top:none;border-bottom:none;border-right:2.5px solid var(--gold)}
-
-  .title-right{flex:0 0 auto;text-align:left;padding-left:4px}
-  .now-title{
-    font-size:14px;letter-spacing:.14em;color:rgba(var(--ink-rgb),.82);
-    font-family:-apple-system,"PingFang SC",sans-serif;
-  }
-  .now-inst{
-    font-size:15px;letter-spacing:.3em;color:var(--gold);margin-top:6px;text-indent:.3em;
-    text-shadow:0 0 18px rgba(var(--gold-rgb),.20);
-  }
-  /* 点一下听一声：只给古琴挂这个记号，手碟没有素材就不挂 */
-  .now-inst.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .now-inst.tap::after{content:"♪";font-size:10px;letter-spacing:0;margin-left:6px;opacity:.36}
+  .play-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .play-main{font-size:15px;letter-spacing:.2em;text-indent:.2em;line-height:1.2}
+  .play-sub{font-size:12.5px;letter-spacing:.12em;text-indent:0;color:rgba(var(--ink-rgb),.78);font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.2}
+  .play-sub #instTxt{color:var(--gold)}
 
   .meta-right{text-align:right;margin-top:-2px}
 
@@ -362,9 +353,9 @@
 
     .panel{padding:0 22px 20px;gap:18px}
     .transport{gap:14px;flex-wrap:wrap}
-    .play{height:54px;padding:0 18px;font-size:15px;border-radius:27px}
-    .now-title{font-size:15.5px}
-    .now-inst{font-size:18px;margin-top:7px}
+    .play{padding:12px 22px;border-radius:27px}
+    .play-main{font-size:15px}
+    .play-sub{font-size:12.5px}
     .now-line{font-size:14px;line-height:1.7;letter-spacing:.05em;text-align:center}
     .meta-right{margin-top:2px}
     .date{font-size:16.5px}
@@ -412,11 +403,13 @@
   </div>
 
   <div class="transport">
-    <button class="play" id="playBtn"><span class="glyph"></span><span id="playTxt">开始聆听</span></button>
-    <div class="title-right">
-      <div class="now-title" id="tipTxt">炉火微弱</div>
-      <div class="now-inst tap" id="instTxt">古琴</div>
-    </div>
+    <button class="play" id="playBtn">
+      <span class="glyph"></span>
+      <span class="play-text">
+        <span class="play-main" id="playTxt">开始聆听</span>
+        <span class="play-sub"><span id="tipTxt">炉火阑珊</span> · <span id="instTxt">古琴</span></span>
+      </span>
+    </button>
   </div>
 
   <div class="more">更多声境音乐<a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a></div>
@@ -2077,7 +2070,8 @@ function auditionGuqin() {
 }
 
 const _instTxt = document.getElementById("instTxt");
-if (_instTxt) _instTxt.addEventListener("click", () => {
+if (_instTxt) _instTxt.addEventListener("click", (e) => {
+  e.stopPropagation();
   if (S.instrument === "guqin") auditionGuqin();
 });
 

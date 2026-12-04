@@ -246,6 +246,12 @@
     display:inline-flex;align-items:center;gap:4px;
   }
   .term-btn-name s{text-decoration:none;font-size:8px;opacity:.5;letter-spacing:0;text-indent:0}
+  .bar-hint{
+    font-size:11px;letter-spacing:.12em;text-indent:.12em;text-align:center;
+    color:rgba(var(--gold-rgb),.62);font-family:-apple-system,"PingFang SC",sans-serif;
+    display:inline-flex;align-items:center;gap:3px;transition:color .3s;
+  }
+  .yearbar:hover .bar-hint,.yearbar:active .bar-hint{color:var(--gold)}
   .ydots:active span.on{box-shadow:0 0 20px rgba(var(--gold-rgb),.95)}
 
   .tsheet{
@@ -426,6 +432,7 @@
   <div class="ydots" id="yearDots"></div>
   <div class="term-btn-name" id="termBtnName"></div>
   <div class="span-line" id="spanTxt"></div>
+  <div class="bar-hint" id="barHint"></div>
 </div>
 
 <div class="panel">
@@ -1836,7 +1843,8 @@ const I18N = {
     termsTitle: "二十四节气", note: "自冬至起，环上走完一圈，便是一年",
     back: "回到当前", today: "就在今日",
     day: "第 ", dayUnit: " 天", to: "距", longitude: "太阳黄经 ",
-    audition: "试听 · ", meridian: "当令", termsOf: "所宜", segDays: " 天"
+    audition: "试听 · ", meridian: "当令", termsOf: "所宜", segDays: " 天",
+    openHint: "查看二十四节气"
   },
   en: {
     listen: "Begin Listening", mute: "Mute",
@@ -1848,7 +1856,8 @@ const I18N = {
     termsTitle: "24 Solar Terms", note: "From Winter Solstice, one full circle marks a year.",
     back: "Back to Now", today: "Today",
     day: "Day ", dayUnit: "", to: "days to ", longitude: "Solar longitude ",
-    audition: "Audition · ", meridian: " Meridian", termsOf: " · best for", segDays: " days"
+    audition: "Audition · ", meridian: " Meridian", termsOf: " · best for", segDays: " days",
+    openHint: "View 24 Solar Terms"
   }
 };
 const t = k => I18N[lang][k];
@@ -1868,6 +1877,7 @@ function refreshStaticText() {
   set("termsTitle", t("termsTitle"));
   set("termsNote", t("note"));
   set("termsClose", t("back"));
+  set("barHint", t("openHint") + " ›");
 }
 function applyLang() {
   refreshStaticText();
@@ -1950,9 +1960,8 @@ function refreshHUD() {
     const segDays = Math.round((next.t - cur.t) / 86400000);
     const spanEl = document.getElementById("spanTxt");
     if (lang === "en") {
-      /* 英文分两行：起节气·开始时刻 / → 止节气·结束时刻 · 跨度天数 */
-      spanEl.innerHTML = termName(cur.i) + " · " + fmtT(cur.t) + "<br>→ " +
-        termName(next.i) + " · " + fmtT(next.t) + " · " + segDays + t("segDays");
+      /* 英文一行：From 起时刻 → To 止时刻 · 跨度天数 */
+      spanEl.textContent = "From " + fmtT(cur.t) + " → To " + fmtT(next.t) + " · " + segDays + t("segDays");
     } else {
       spanEl.textContent = termName(cur.i) + " " + fmtT(cur.t) + " → " +
         termName(next.i) + " " + fmtT(next.t) + " · " + segDays + t("segDays");
@@ -2419,7 +2428,7 @@ function buildYearLine(force) {
     return '<span class="' + cls + '"></span>';
   }).join("");
   const nm = document.getElementById("termBtnName");
-  if (nm) nm.innerHTML = termName(S.termIdx) + '<s>▾</s>';
+  if (nm) nm.textContent = termName(S.termIdx);
 }
 
 const _yearBar = document.getElementById("yearBar");
@@ -2444,6 +2453,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) track
 /* 启动 */
 resize();
 draw();
+refreshStaticText();
 refreshHUD();
 buildYearLine(true);
 askLocation();                 /* 首屏异步取定位，回来后按真实经纬度纠正昼夜 */

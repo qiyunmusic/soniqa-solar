@@ -473,12 +473,12 @@ const TERMS = [
 
 /* 24 节气英文意译，顺序与 TERMS 一一对应 */
 const TERMS_EN = [
-  "Lesser Cold","Greater Cold","Beginning of Spring","Rain Water",
-  "Awakening of Insects","Spring Equinox","Pure Brightness","Grain Rain",
-  "Beginning of Summer","Grain Buds","Grain in Ear","Summer Solstice",
-  "Lesser Heat","Greater Heat","Beginning of Autumn","End of Heat",
-  "White Dew","Autumn Equinox","Cold Dew","Frost's Descent",
-  "Beginning of Winter","Minor Snow","Major Snow","Winter Solstice"
+  "Moderate Cold","Severe Cold","Spring Commences","Spring Showers",
+  "Insects Waken","Vernal Equinox","Bright and Clear","Corn Rain",
+  "Summer Commences","Corn Forms","Corn on Ear","Summer Solstice",
+  "Moderate Heat","Great Heat","Autumn Commences","End of Heat",
+  "White Dew","Autumnal Equinox","Cold Dew","Frost",
+  "Winter Commences","Light Snow","Heavy Snow","Winter Solstice"
 ];
 
 // 冬至在索引 23，作为"气"的循环起点
@@ -2215,7 +2215,7 @@ function buildTermGrid() {
   const svg = document.getElementById("twheel");
   if (!svg) return;
 
-  const CX = 170, CY = 170, R = 150, R2 = 158, RIN = 72, RLAB = 130;
+  const CX = 170, CY = 170, R = 150, R2 = 158, RIN = 72, RLAB = 118, RYIN = 138;
   const curL = TERMS[S.termIdx][1];
   /* 黄经换算成"从正上方顺时针"的屏幕角度：冬至 270° → 0° */
   const ang = L => ((L - 270 + 720) % 360);
@@ -2224,12 +2224,29 @@ function buildTermGrid() {
     return [CX + r * Math.sin(rad), CY - r * Math.cos(rad)];
   };
   const fx = n => n.toFixed(2);
+  const arcPath = (a0, a1, r) => {
+    const [sx, sy] = P(a0, r), [ex, ey] = P(a1, r);
+    const lg = (a1 - a0) > 180 ? 1 : 0;
+    return 'M ' + fx(sx) + ' ' + fx(sy) + ' A ' + r + ' ' + r + ' 0 ' + lg + ' 1 ' + fx(ex) + ' ' + fx(ey);
+  };
 
   let o = "";
 
   /* 内外两道底圈 */
   o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="rgba(227,192,141,.22)" stroke-width="1"/>';
   o += '<circle cx="' + CX + '" cy="' + CY + '" r="' + RIN + '" fill="none" stroke="rgba(227,192,141,.13)" stroke-width="1"/>';
+
+  /* 阴阳消长：冬至一阳生 → 夏至一阴生。0°→180° 阳长（暖金），180°→360° 阴长（冷青） */
+  o += '<path d="' + arcPath(0, 180, RYIN) + '" fill="none" stroke="rgba(227,192,141,.20)" stroke-width="7" stroke-linecap="round"/>';
+  o += '<path d="' + arcPath(180, 360, RYIN) + '" fill="none" stroke="rgba(134,172,154,.20)" stroke-width="7" stroke-linecap="round"/>';
+  /* 阴阳节点：冬至(0°) 一阳生，夏至(180°) 一阴生 */
+  [[0, "阳", "Yang Rises"], [180, "阴", "Yin Rises"]].forEach(([a, zh, en]) => {
+    const [nx, ny] = P(a, RYIN);
+    o += '<circle cx="' + fx(nx) + '" cy="' + fx(ny) + '" r="3.4" fill="#E9C98F"/>';
+    const lbl = lang === "zh" ? zh + " · 生" : en;
+    const [tx, ty] = P(a, R2 + 12);
+    o += '<text x="' + fx(tx) + '" y="' + fx(ty) + '" fill="rgba(237,230,218,.7)" font-size="9.5" letter-spacing=".8" text-anchor="middle" dominant-baseline="middle" style="font-family:inherit">' + lbl + '</text>';
+  });
 
   /* 已经走过的这一段：从冬至到现在，画成一条弧 */
   const curA = ang(curL);
@@ -2251,8 +2268,11 @@ function buildTermGrid() {
     o += '<line x1="' + fx(x1) + '" y1="' + fx(y1) + '" x2="' + fx(x2) + '" y2="' + fx(y2) +
          '" stroke="' + tickCol + '" stroke-width="' + (on ? 2.2 : 1) + '"/>';
     const [lx, ly] = P(a, RLAB);
+    const flip = (a > 90 && a < 270);
+    const rot = flip ? a - 90 + 180 : a - 90;
     o += '<text x="' + fx(lx) + '" y="' + fx(ly) + '" fill="' + col +
-         '" font-size="' + (on ? 13.5 : 12) + '" letter-spacing="1.2" text-anchor="middle" dominant-baseline="middle"' +
+         '" font-size="' + (on ? 12 : 10) + '" letter-spacing=".6" text-anchor="middle" dominant-baseline="middle"' +
+         ' transform="rotate(' + fx(rot) + ' ' + fx(lx) + ' ' + fx(ly) + ')"' +
          ' style="font-family:inherit' + (on ? ';filter:drop-shadow(0 0 7px rgba(227,192,141,.6))' : '') + '">' + termName(i) + '</text>';
   });
 
@@ -2267,6 +2287,15 @@ function buildTermGrid() {
   const nextName = c.next ? termName(c.next.i) : "";
   const leftDays = c.next ? Math.round((c.next.t - Date.now()) / 86400000) : 0;
   const leftTxt = !nextName ? "" : (leftDays <= 0 ? t("today") : (lang === "zh" ? "距" + nextName + " " + leftDays + " 天" : leftDays + " " + t("to") + nextName));
+
+  /* 盘心太极图（低透明度底纹，文字叠于其上） */
+  const TCX = 170, TCY = 170, TR = 42, THR = 21, TEYE = 7.5;
+  o += '<circle cx="' + TCX + '" cy="' + TCY + '" r="' + TR + '" fill="rgba(237,230,218,.12)" stroke="rgba(227,192,141,.32)" stroke-width="1"/>';
+  o += '<path d="M ' + TCX + ' ' + (TCY - TR) + ' A ' + TR + ' ' + TR + ' 0 0 1 ' + TCX + ' ' + (TCY + TR) +
+       ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + TCY +
+       ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + (TCY - TR) + ' Z" fill="rgba(40,32,24,.52)"/>';
+  o += '<circle cx="' + TCX + '" cy="' + (TCY - THR) + '" r="' + TEYE + '" fill="rgba(40,32,24,.78)"/>';
+  o += '<circle cx="' + TCX + '" cy="' + (TCY + THR) + '" r="' + TEYE + '" fill="rgba(237,230,218,.72)"/>';
 
   o += '<text x="170" y="160" fill="#E9C98F" font-size="25" letter-spacing="5" text-anchor="middle" style="font-family:inherit">' + termName(S.termIdx) + '</text>';
   o += '<text x="170" y="184" fill="rgba(237,230,218,.80)" font-size="12.5" letter-spacing="2.2" text-anchor="middle" style="font-family:inherit">' + t("day") + dayNo + t("dayUnit") + '</text>';

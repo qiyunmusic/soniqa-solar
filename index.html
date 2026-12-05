@@ -2396,16 +2396,19 @@ function buildTermGrid() {
   const leftDays = c.next ? Math.round((c.next.t - Date.now()) / 86400000) : 0;
   const leftTxt = !nextName ? "" : (leftDays <= 0 ? t("today") : (lang === "zh" ? "距" + nextName + " " + leftDays + " 天" : leftDays + " " + t("to") + nextName));
 
-  /* 盘心太极图（低透明度底纹，文字叠于其上） */
+  /* 盘心太极图：一阴一阳互抱，鱼眼反色（黑中有白、白中有黑） */
   const TCX = 170, TCY = 170, TR = 42, THR = 21, TEYE = 7.5;
-  const tj = isDay ? { base: "rgba(122,94,52,.05)", dark: "rgba(42,33,24,.28)", eyeD: "rgba(42,33,24,.55)", eyeL: "rgba(253,250,243,.85)" }
-                   : { base: "rgba(237,230,218,.12)", dark: "rgba(40,32,24,.52)", eyeD: "rgba(40,32,24,.78)", eyeL: "rgba(237,230,218,.72)" };
-  o += '<circle cx="' + TCX + '" cy="' + TCY + '" r="' + TR + '" fill="' + tj.base + '" stroke="rgba(227,192,141,.32)" stroke-width="1"/>';
-  o += '<path d="M ' + TCX + ' ' + (TCY - TR) + ' A ' + TR + ' ' + TR + ' 0 0 1 ' + TCX + ' ' + (TCY + TR) +
+  const tj = isDay ? { yang: "rgba(253,250,243,.92)", yin: "rgba(42,33,24,.85)", eyeYin: "rgba(253,250,243,.95)", eyeYang: "rgba(42,33,24,.9)" }
+                   : { yang: "rgba(237,230,218,.90)", yin: "rgba(14,13,11,.92)", eyeYin: "rgba(237,230,218,.95)", eyeYang: "rgba(14,13,11,.95)" };
+  /* 外圆为阳鱼（浅），阴鱼（深）沿左外弧 + 上下内小半圆围出，S 形分界 */
+  o += '<circle cx="' + TCX + '" cy="' + TCY + '" r="' + TR + '" fill="' + tj.yang + '" stroke="rgba(227,192,141,.32)" stroke-width="1"/>';
+  o += '<path d="M ' + TCX + ' ' + (TCY - TR) +
+       ' A ' + TR + ' ' + TR + ' 0 0 0 ' + TCX + ' ' + (TCY + TR) +
        ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + TCY +
-       ' A ' + THR + ' ' + THR + ' 0 0 1 ' + TCX + ' ' + (TCY - TR) + ' Z" fill="' + tj.dark + '"/>';
-  o += '<circle cx="' + TCX + '" cy="' + (TCY - THR) + '" r="' + TEYE + '" fill="' + tj.eyeD + '"/>';
-  o += '<circle cx="' + TCX + '" cy="' + (TCY + THR) + '" r="' + TEYE + '" fill="' + tj.eyeL + '"/>';
+       ' A ' + THR + ' ' + THR + ' 0 0 0 ' + TCX + ' ' + (TCY - TR) + ' Z" fill="' + tj.yin + '"/>';
+  /* 鱼眼：阴鱼内为白眼，阳鱼内为黑眼 */
+  o += '<circle cx="' + TCX + '" cy="' + (TCY - THR) + '" r="' + TEYE + '" fill="' + tj.eyeYin + '"/>';
+  o += '<circle cx="' + TCX + '" cy="' + (TCY + THR) + '" r="' + TEYE + '" fill="' + tj.eyeYang + '"/>';
 
   o += '<text x="170" y="160" fill="' + C.cName + '" font-size="25" letter-spacing="5" text-anchor="middle" style="font-family:inherit">' + termName(S.termIdx) + '</text>';
   o += '<text x="170" y="184" fill="' + C.cSub + '" font-size="12.5" letter-spacing="2.2" text-anchor="middle" style="font-family:inherit">' + t("day") + dayNo + t("dayUnit") + '</text>';

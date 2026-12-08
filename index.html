@@ -252,6 +252,33 @@
   }
   .mask-inner .copyright{margin-top:26px}
 
+  /* 我的收藏入口与列表 */
+  .more-sep{color:rgba(var(--ink-rgb),.4);margin:0 2px}
+  .fav-entry{
+    background:none;border:none;padding:0;margin-left:7px;cursor:pointer;
+    color:var(--gold);font-family:inherit;font-size:13.5px;letter-spacing:.08em;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .fav-entry:active{opacity:.7}
+  .fav-list{flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:2px 2px 16px;min-height:0}
+  .fav-item{
+    border:1px solid var(--line);border-radius:16px;padding:12px 14px;
+    background:rgba(var(--gold-rgb),.05);display:flex;flex-direction:column;gap:9px;
+  }
+  body.day .fav-item{background:rgba(var(--gold-rgb),.08)}
+  .fav-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .fav-name{font-size:14px;letter-spacing:.08em;color:var(--gold);font-family:-apple-system,"PingFang SC",sans-serif}
+  .fav-time{font-size:11.5px;letter-spacing:.04em;color:rgba(var(--ink-rgb),.58);font-family:-apple-system,"PingFang SC",sans-serif;text-align:right}
+  .fav-item audio{width:100%;height:36px}
+  .fav-del{align-self:flex-end;background:none;border:none;color:rgba(var(--ink-rgb),.5);
+    font-family:inherit;font-size:12px;letter-spacing:.12em;padding:2px 4px;cursor:pointer}
+  .fav-del:active{color:var(--gold)}
+  .fav-empty{
+    flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:13.5px;line-height:2;color:rgba(var(--ink-rgb),.55);letter-spacing:.06em;
+    font-family:-apple-system,"PingFang SC",sans-serif;padding:0 24px;
+  }
+
   /* 统一小字：同一无衬线字体、同一基准字号（参照 more 行） */
   .shichen,.hint-line,.play-main,.play-sub,.now-line,.date,.until,.span-line,.above-time,.more,.site{
     font-family:-apple-system,"PingFang SC",sans-serif;font-size:13.5px;
@@ -509,7 +536,7 @@
     <div class="until" id="untilTxt">距大雪 15 天</div>
   </div>
 
-  <div class="more"><span id="moreTxt">更多声境音乐</span><a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a></div>
+  <div class="more"><span id="moreTxt">更多声境音乐</span><a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a><span class="more-sep">·</span><button class="fav-entry" id="favEntry" type="button">我的收藏<span id="favCount"></span></button></div>
   <div class="copyright" id="copyMain"></div>
 </div>
 
@@ -535,11 +562,19 @@
   <button class="close" id="termsClose">回到当前</button>
 </div>
 
+<div class="tsheet" id="favSheet">
+  <h3 id="favTitle">我的声音收藏</h3>
+  <div class="sub" id="favSub"></div>
+  <div class="fav-list" id="favList"></div>
+  <div class="fav-empty" id="favEmpty">还没有收藏。<br>播放时点击「收藏此刻 · 10秒」，把当下的声音留下来。</div>
+  <button class="close" id="favClose">回到声境</button>
+</div>
+
 <div class="capbar" id="capBar">
   <div class="cap-msg" id="capMsg"></div>
   <audio id="capAudio" controls preload="none"></audio>
   <div class="cap-actions" id="capActions">
-    <a class="cap-dl" id="capDl" download="soniqa-solartime.wav">下载 WAV</a>
+    <button class="cap-dl" id="capListBtn" type="button">查看我的收藏</button>
     <button class="cap-close" id="capClose" type="button" aria-label="关闭">×</button>
   </div>
 </div>
@@ -1091,23 +1126,24 @@ function capTimestamp() {
 const capBar = document.getElementById("capBar");
 const capMsg = document.getElementById("capMsg");
 const capAudio = document.getElementById("capAudio");
-const capDl = document.getElementById("capDl");
+const capListBtn = document.getElementById("capListBtn");
 const capActions = document.getElementById("capActions");
 const capClose = document.getElementById("capClose");
 let capObjectUrl = null;
 
-function showCapResult(seconds, blob) {
+function showCapResult(seconds, blob, rec) {
   if (capObjectUrl) { URL.revokeObjectURL(capObjectUrl); capObjectUrl = null; }
   if (blob) {
     window.__capSec = seconds;
+    window.__capId = rec ? rec.soundId : "";
     capObjectUrl = URL.createObjectURL(blob);
     capAudio.src = capObjectUrl;
-    capDl.href = capObjectUrl;
-    capDl.download = `Soniqa-Solartime-${capTimestamp()}.wav`;
     capActions.style.display = "flex";
-    capMsg.textContent = t("capReady").replace("{s}", (Math.round(seconds * 10) / 10).toString());
+    capMsg.innerHTML = t("capOk").replace("{id}", (rec ? rec.soundId : "").slice(0, 8))
+      + "<br>" + t("capHint");
   } else {
     window.__capSec = 0;
+    window.__capId = "";
     capAudio.removeAttribute("src");
     capAudio.load();
     capActions.style.display = "none";
@@ -1122,6 +1158,124 @@ function hideCapBar() {
   capAudio.load();
 }
 if (capClose) capClose.addEventListener("click", hideCapBar);
+
+/* ---------- 声音收藏库：唯一ID + 节气/时辰/当地时间元数据 + IndexedDB ---------- */
+const FAV_DB = "soniqa-fav-v1", FAV_STORE = "favorites";
+let favDB = null;
+function favOpen() {
+  if (favDB) return Promise.resolve(favDB);
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(FAV_DB, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(FAV_STORE)) db.createObjectStore(FAV_STORE, { keyPath: "id" });
+    };
+    req.onsuccess = () => { favDB = req.result; resolve(favDB); };
+    req.onerror = () => reject(req.error);
+  });
+}
+function favStore(mode) {
+  return favOpen().then(db => db.transaction(FAV_STORE, mode).objectStore(FAV_STORE));
+}
+function favPut(rec) {
+  return favStore("readwrite").then(st => new Promise((res, rej) => {
+    const rq = st.put(rec);
+    rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error);
+  }));
+}
+function favAll() {
+  return favStore("readonly").then(st => new Promise((res, rej) => {
+    const rq = st.getAll();
+    rq.onsuccess = () => res(rq.result || []); rq.onerror = () => rej(rq.error);
+  }));
+}
+function favRemove(id) {
+  return favStore("readwrite").then(st => new Promise((res, rej) => {
+    const rq = st.delete(id);
+    rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error);
+  }));
+}
+function makeSoundId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "s_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+/* 收藏当下的节气、当地时间、真太阳时与时辰（与页面显示同一套计算） */
+function captureMeta() {
+  const now = Date.now(), d = new Date(now);
+  const term = currentTerm(now).cur;
+  const termIdx = term ? term.i : null;
+  const sd = (typeof solarNow === "function") ? solarNow() : d;
+  const shi = shichenIndex(sd);
+  const p = n => String(n).padStart(2, "0");
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  return {
+    termIdx,
+    termZh: termIdx != null ? TERMS[termIdx][0] : "",
+    termEn: termIdx != null ? TERMS_EN[termIdx] : "",
+    localDate: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    localTime: `${p(d.getHours())}:${p(d.getMinutes())}`,
+    solarTime: `${p(sd.getHours())}:${p(sd.getMinutes())}`,
+    shichen: SHICHEN[shi].n,
+    shichenPy: SHICHEN[shi].py,
+    tz
+  };
+}
+
+const favSheet = document.getElementById("favSheet");
+const favList = document.getElementById("favList");
+const favEmpty = document.getElementById("favEmpty");
+const favSub = document.getElementById("favSub");
+const favEntry = document.getElementById("favEntry");
+const favCount = document.getElementById("favCount");
+let favObjectUrls = [];
+
+async function renderFav() {
+  let rows = [];
+  try { rows = await favAll(); } catch (e) { rows = []; }
+  rows.sort((a, b) => b.createdAt - a.createdAt);
+  favObjectUrls.forEach(u => URL.revokeObjectURL(u));
+  favObjectUrls = [];
+  favList.innerHTML = "";
+  favEmpty.style.display = rows.length ? "none" : "flex";
+  favSub.textContent = rows.length ? t("favSubCount").replace("{n}", rows.length) : "";
+  rows.forEach(r => {
+    const url = URL.createObjectURL(r.blob);
+    favObjectUrls.push(url);
+    const item = document.createElement("div");
+    item.className = "fav-item";
+    const name = lang === "zh"
+      ? `${r.termZh || ""} · ${r.shichen || ""}时`
+      : `${r.termEn || "Term"} · ${r.shichenPy || ""}`;
+    const meta = `${r.localDate} ${r.localTime} · ${Math.round(r.durationSec || 10)}s · ${(r.soundId || "").slice(0, 8)}`;
+    item.innerHTML =
+      '<div class="fav-top"><span class="fav-name"></span><span class="fav-time"></span></div>'
+      + '<audio controls preload="none"></audio>'
+      + '<button class="fav-del" type="button"></button>';
+    item.querySelector(".fav-name").textContent = name;
+    item.querySelector(".fav-time").textContent = meta;
+    item.querySelector("audio").src = url;
+    const del = item.querySelector(".fav-del");
+    del.textContent = t("favDel");
+    del.addEventListener("click", async () => {
+      try { await favRemove(r.id); } catch (e) {}
+      renderFav(); refreshFavCount();
+    });
+    favList.appendChild(item);
+  });
+}
+function openFav() { renderFav(); favSheet.classList.add("on"); }
+function closeFav() { favSheet.classList.remove("on"); }
+if (favEntry) favEntry.addEventListener("click", openFav);
+const favCloseBtn = document.getElementById("favClose");
+if (favCloseBtn) favCloseBtn.addEventListener("click", closeFav);
+if (capListBtn) capListBtn.addEventListener("click", () => { hideCapBar(); openFav(); });
+function refreshFavCount() {
+  favAll().then(rows => {
+    if (favCount) favCount.textContent = rows.length ? ` (${rows.length})` : "";
+  }).catch(() => {});
+}
+refreshFavCount();
 
 /* 煮水两段：同时 loop，靠增益交叉在"微响 → 沸腾"之间过渡。
    不做切换，避免出现"水突然回凉"的倒退感。 */
@@ -1961,10 +2115,17 @@ const I18N = {
     openHint: "查看二十四节气",
     copyright: "© 2026 Soniqa Solartime · 声境时序钟",
     collect: "收藏此刻 · 10秒",
-    capReady: "已截取点击前最近 {s} 秒，生成独立 WAV。若未自动下载，可点下方保存，或长按音频存储。",
+    capOk: "收藏成功 · 声音ID {id}",
+    capHint: "已保存到本机，可在「我的收藏」反复试听。",
     capEmpty: "先点「开始聆听」，让声音流动起来，再收藏此刻。",
-    capDl: "下载 WAV",
-    capClose: "关闭"
+    favView: "查看我的收藏",
+    capClose: "关闭",
+    favEntry: "我的收藏",
+    favTitle: "我的声音收藏",
+    favSubCount: "{n} 段声音",
+    favEmpty: "还没有收藏。<br>播放时点击「收藏此刻 · 10秒」，把当下的声音留下来。",
+    favDel: "删除",
+    favClose: "回到声境"
   },
   en: {
     listen: "Begin Listening", mute: "Mute",
@@ -1980,10 +2141,17 @@ const I18N = {
     openHint: "View 24 Solar Terms",
     copyright: "© 2026 Soniqa Solartime. All rights reserved.",
     collect: "Capture · 10s",
-    capReady: "Captured the last {s}s as a standalone WAV. If download didn't start, save below or long-press the audio.",
+    capOk: "Captured · sound ID {id}",
+    capHint: "Saved on this device. Listen again anytime in My captures.",
     capEmpty: "Press Begin Listening first, then capture this moment.",
-    capDl: "Save WAV",
-    capClose: "Close"
+    favView: "View captures",
+    capClose: "Close",
+    favEntry: "My captures",
+    favTitle: "My Sound Captures",
+    favSubCount: "{n} captures",
+    favEmpty: "No captures yet.<br>Tap Capture · 10s while listening to keep this moment.",
+    favDel: "Delete",
+    favClose: "Back to soundscape"
   }
 };
 const t = k => I18N[lang][k];
@@ -2008,17 +2176,27 @@ function refreshStaticText() {
   set("copyMask", t("copyright"));
   const ct = document.getElementById("collectTxt");
   if (ct) ct.textContent = t("collect");
-  const cd = document.getElementById("capDl");
-  if (cd) cd.textContent = t("capDl");
+  const clb = document.getElementById("capListBtn");
+  if (clb) clb.textContent = t("favView");
+  const fe = document.getElementById("favEntry");
+  if (fe) fe.firstChild.textContent = t("favEntry");
+  const ft = document.getElementById("favTitle");
+  if (ft) ft.textContent = t("favTitle");
+  const fc = document.getElementById("favClose");
+  if (fc) fc.textContent = t("favClose");
+  const fem = document.getElementById("favEmpty");
+  if (fem) fem.innerHTML = t("favEmpty");
   /* 收藏浮层若正显示，随语言切换刷新提示（不重建音频） */
   const capBarEl = document.getElementById("capBar");
   const capMsgEl = document.getElementById("capMsg");
   if (capBarEl && capMsgEl && capBarEl.classList.contains("show")) {
     const hasBlob = !!document.getElementById("capAudio").src;
-    capMsgEl.textContent = hasBlob
-      ? t("capReady").replace("{s}", (Math.round((window.__capSec || 10) * 10) / 10).toString())
+    capMsgEl.innerHTML = hasBlob
+      ? t("capOk").replace("{id}", window.__capId || "") + "<br>" + t("capHint")
       : t("capEmpty");
   }
+  if (typeof renderFav === "function" && document.getElementById("favSheet")
+      && document.getElementById("favSheet").classList.contains("on")) renderFav();
 }
 function applyLang() {
   refreshStaticText();
@@ -2341,7 +2519,7 @@ playBtn.addEventListener("click", () => {
 });
 
 const collectBtn = document.getElementById("collectBtn");
-if (collectBtn) collectBtn.addEventListener("click", () => {
+if (collectBtn) collectBtn.addEventListener("click", async () => {
   const captured = captureLastSeconds();
   if (!captured) {
     collectBtn.classList.remove("shake");
@@ -2351,18 +2529,17 @@ if (collectBtn) collectBtn.addEventListener("click", () => {
     return;
   }
   const blob = encodeWAV(captured.samples, captured.sr);
+  const id = makeSoundId();
+  const rec = Object.assign({
+    id, soundId: id, createdAt: Date.now(),
+    durationSec: captured.seconds,
+    mime: blob.type || "audio/wav", blob
+  }, captureMeta());
   collectBtn.classList.add("done");
   setTimeout(() => collectBtn.classList.remove("done"), 1600);
-  showCapResult(captured.seconds, blob);
-  /* 桌面/安卓直接下载；iOS 若拦截，用浮层里的音频长按保存 */
-  try {
-    const a = document.createElement("a");
-    a.href = capDl.href;
-    a.download = capDl.download;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch (e) {}
+  try { await favPut(rec); } catch (e) { console.warn("收藏持久化失败", e); }
+  showCapResult(captured.seconds, blob, rec);
+  refreshFavCount();
 });
 
 /* 乐器跟随场景：品茶/围炉 = 古琴，对弈 = 手碟 */

@@ -193,6 +193,48 @@
   .play-sub{font-size:12.5px;letter-spacing:.12em;text-indent:0;color:rgba(var(--ink-rgb),.78);font-family:-apple-system,"PingFang SC",sans-serif;line-height:1.2}
   .play-sub #instTxt{color:var(--gold)}
 
+  /* 收藏此刻：与主播放键并排的次级描边按钮 */
+  .collect{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+    border-radius:26px;border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(var(--gold-rgb),.08), rgba(var(--gold-rgb),.02));
+    color:rgba(var(--ink-rgb),.82);font-family:inherit;
+    padding:12px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:background .3s,border-color .3s,transform .18s,color .3s;
+  }
+  .collect:active{transform:scale(.97)}
+  .collect svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+  .collect-txt{font-size:13px;letter-spacing:.1em;white-space:nowrap}
+  .collect.done{color:var(--gold);border-color:rgba(var(--gold-rgb),.42)}
+  .collect.shake{animation:capShake .28s ease}
+  @keyframes capShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+  /* 收藏结果浮层：含试听与保存，兼容 iOS 长按存储 */
+  .capbar{
+    position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(14px);
+    width:min(92vw,420px);z-index:60;
+    background:rgba(26,22,16,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(var(--gold-rgb),.28);border-radius:16px;
+    padding:12px 14px;display:flex;flex-direction:column;gap:9px;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+    box-shadow:0 14px 38px rgba(0,0,0,.42);
+  }
+  .capbar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  .cap-msg{font-size:12.5px;line-height:1.55;color:rgba(255,246,230,.88);letter-spacing:.03em}
+  .capbar audio{width:100%;height:34px}
+  .cap-actions{display:flex;gap:10px;align-items:center}
+  .cap-dl{
+    flex:1;text-align:center;text-decoration:none;font-size:13px;letter-spacing:.12em;
+    color:#201a10;background:linear-gradient(180deg,#e9d09c,#cda968);
+    border-radius:999px;padding:9px 14px;
+  }
+  .cap-close{background:none;border:none;color:rgba(255,246,230,.55);font-size:20px;line-height:1;padding:4px 6px;cursor:pointer}
+  @media (max-width:430px){
+    .collect{padding:11px 14px;gap:6px}
+    .collect-txt{font-size:12.5px;letter-spacing:.06em}
+  }
+
   .meta-right{text-align:right;margin-top:-2px}
 
   .more{
@@ -456,6 +498,10 @@
         <span class="play-sub"><span id="tipTxt">寂雪听时</span> · <span id="instTxt">卡林巴</span></span>
       </span>
     </button>
+    <button class="collect" id="collectBtn" type="button" aria-label="收藏此刻最近十秒">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12a1 1 0 0 1 1 1V20l-7-4.2L5 20V5.5a1 1 0 0 1 1-1z"/></svg>
+      <span class="collect-txt" id="collectTxt">收藏此刻 · 10秒</span>
+    </button>
   </div>
 
   <div class="meta-right">
@@ -487,6 +533,15 @@
   <div class="twheel" id="tgrid"><svg id="twheel" viewBox="0 0 340 340" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div class="note" id="termsNote">自冬至起，环上走完一圈，便是一年</div>
   <button class="close" id="termsClose">回到当前</button>
+</div>
+
+<div class="capbar" id="capBar">
+  <div class="cap-msg" id="capMsg"></div>
+  <audio id="capAudio" controls preload="none"></audio>
+  <div class="cap-actions" id="capActions">
+    <a class="cap-dl" id="capDl" download="soniqa-solartime.wav">下载 WAV</a>
+    <button class="cap-close" id="capClose" type="button" aria-label="关闭">×</button>
+  </div>
 </div>
 
 <script>
@@ -851,7 +906,7 @@ S.trialTerm = null;
 })();
 
 
-let ac = null, master = null, comp = null, analyser = null, freqData = null;
+let ac = null, master = null, comp = null, analyser = null, freqData = null, cap = null;
 let airGain = null, airFilter = null, airSrc = null;
 let instBus = null, instWet = null, instConv = null, instFar = null;
 let waterLowSrc = null, waterLowG = null, waterHighSrc = null, waterHighG = null;
@@ -947,8 +1002,126 @@ function buildAudio() {
   conv.connect(instWet);
   instWet.connect(master);
 
+  initCapture();
   applyParams(0);
 }
+
+/* ---------- 此刻收藏：最终混音环形缓冲，点击即取“之前”的 10 秒 ----------
+   采集点在压缩器 comp 之后：乐器干声、卷积混响、远景延迟、自然环境声、
+   打更声全部已汇入 master→comp，因此导出的是用户实际听到的完整层次。
+   缓冲持续覆盖，不依赖点击后再录制。 */
+const CAP_SECONDS = 10;
+function initCapture() {
+  if (cap || !ac || !comp) return;
+  const sr = ac.sampleRate;
+  const frames = Math.floor(sr * CAP_SECONDS);
+  const ring = new Float32Array(frames * 2);   /* 交错立体声 */
+  cap = { sr, frames, ring, write: 0, total: 0 };
+
+  const proc = ac.createScriptProcessor(2048, 2, 2);
+  const mute = ac.createGain();
+  mute.gain.value = 0;                       /* 只采集，不额外发声 */
+  comp.connect(proc);
+  proc.connect(mute);
+  mute.connect(ac.destination);
+
+  proc.onaudioprocess = (e) => {
+    const inp = e.inputBuffer;
+    const n = inp.length;
+    const left = inp.getChannelData(0);
+    const right = inp.numberOfChannels > 1 ? inp.getChannelData(1) : left;
+    for (let i = 0; i < n; i++) {
+      const pos = cap.write * 2;
+      cap.ring[pos] = left[i];
+      cap.ring[pos + 1] = right[i];
+      cap.write = (cap.write + 1) % cap.frames;
+    }
+    cap.total += n;
+  };
+}
+
+/* 从环形缓冲按时间顺序取出最近（最多 10 秒）的样本 */
+function captureLastSeconds() {
+  if (!cap || cap.total === 0) return null;
+  const have = Math.min(cap.total, cap.frames);
+  const out = new Float32Array(have * 2);
+  const start = cap.total >= cap.frames ? cap.write : 0;
+  for (let f = 0; f < have; f++) {
+    const src = (start + f) % cap.frames;
+    out[f * 2] = cap.ring[src * 2];
+    out[f * 2 + 1] = cap.ring[src * 2 + 1];
+  }
+  return { samples: out, seconds: have / cap.sr, sr: cap.sr };
+}
+
+/* 交错 Float32 → 16bit PCM WAV（立体声） */
+function encodeWAV(samples, sr) {
+  const channels = 2;
+  const bytes = samples.length * 2;
+  const buf = new ArrayBuffer(44 + bytes);
+  const dv = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  dv.setUint32(4, 36 + bytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true);                 /* PCM */
+  dv.setUint16(22, channels, true);
+  dv.setUint32(24, sr, true);
+  dv.setUint32(28, sr * channels * 2, true);
+  dv.setUint16(32, channels * 2, true);
+  dv.setUint16(34, 16, true);
+  writeStr(36, "data");
+  dv.setUint32(40, bytes, true);
+  let o = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.max(-1, Math.min(1, samples[i]));
+    dv.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    o += 2;
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+function capTimestamp() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+const capBar = document.getElementById("capBar");
+const capMsg = document.getElementById("capMsg");
+const capAudio = document.getElementById("capAudio");
+const capDl = document.getElementById("capDl");
+const capActions = document.getElementById("capActions");
+const capClose = document.getElementById("capClose");
+let capObjectUrl = null;
+
+function showCapResult(seconds, blob) {
+  if (capObjectUrl) { URL.revokeObjectURL(capObjectUrl); capObjectUrl = null; }
+  if (blob) {
+    window.__capSec = seconds;
+    capObjectUrl = URL.createObjectURL(blob);
+    capAudio.src = capObjectUrl;
+    capDl.href = capObjectUrl;
+    capDl.download = `Soniqa-Solartime-${capTimestamp()}.wav`;
+    capActions.style.display = "flex";
+    capMsg.textContent = t("capReady").replace("{s}", (Math.round(seconds * 10) / 10).toString());
+  } else {
+    window.__capSec = 0;
+    capAudio.removeAttribute("src");
+    capAudio.load();
+    capActions.style.display = "none";
+    capMsg.textContent = t("capEmpty");
+  }
+  capBar.classList.add("show");
+}
+function hideCapBar() {
+  capBar.classList.remove("show");
+  if (capObjectUrl) { URL.revokeObjectURL(capObjectUrl); capObjectUrl = null; }
+  capAudio.removeAttribute("src");
+  capAudio.load();
+}
+if (capClose) capClose.addEventListener("click", hideCapBar);
 
 /* 煮水两段：同时 loop，靠增益交叉在"微响 → 沸腾"之间过渡。
    不做切换，避免出现"水突然回凉"的倒退感。 */
@@ -1786,7 +1959,12 @@ const I18N = {
     day: "第 ", dayUnit: " 天", to: "距", longitude: "太阳黄经 ",
     audition: "试听 · ", meridian: "当令", termsOf: "所宜", segDays: " 天",
     openHint: "查看二十四节气",
-    copyright: "© 2026 Soniqa Solartime · 声境时序钟"
+    copyright: "© 2026 Soniqa Solartime · 声境时序钟",
+    collect: "收藏此刻 · 10秒",
+    capReady: "已截取点击前最近 {s} 秒，生成独立 WAV。若未自动下载，可点下方保存，或长按音频存储。",
+    capEmpty: "先点「开始聆听」，让声音流动起来，再收藏此刻。",
+    capDl: "下载 WAV",
+    capClose: "关闭"
   },
   en: {
     listen: "Begin Listening", mute: "Mute",
@@ -1800,7 +1978,12 @@ const I18N = {
     day: "Day ", dayUnit: "", to: "days to ", longitude: "Solar longitude ",
     audition: "Audition · ", meridian: " Meridian", termsOf: " · best for", segDays: " days",
     openHint: "View 24 Solar Terms",
-    copyright: "© 2026 Soniqa Solartime. All rights reserved."
+    copyright: "© 2026 Soniqa Solartime. All rights reserved.",
+    collect: "Capture · 10s",
+    capReady: "Captured the last {s}s as a standalone WAV. If download didn't start, save below or long-press the audio.",
+    capEmpty: "Press Begin Listening first, then capture this moment.",
+    capDl: "Save WAV",
+    capClose: "Close"
   }
 };
 const t = k => I18N[lang][k];
@@ -1823,6 +2006,19 @@ function refreshStaticText() {
   set("barHint", t("openHint") + " ›");
   set("copyMain", t("copyright"));
   set("copyMask", t("copyright"));
+  const ct = document.getElementById("collectTxt");
+  if (ct) ct.textContent = t("collect");
+  const cd = document.getElementById("capDl");
+  if (cd) cd.textContent = t("capDl");
+  /* 收藏浮层若正显示，随语言切换刷新提示（不重建音频） */
+  const capBarEl = document.getElementById("capBar");
+  const capMsgEl = document.getElementById("capMsg");
+  if (capBarEl && capMsgEl && capBarEl.classList.contains("show")) {
+    const hasBlob = !!document.getElementById("capAudio").src;
+    capMsgEl.textContent = hasBlob
+      ? t("capReady").replace("{s}", (Math.round((window.__capSec || 10) * 10) / 10).toString())
+      : t("capEmpty");
+  }
 }
 function applyLang() {
   refreshStaticText();
@@ -2142,6 +2338,31 @@ function updateTip() {
 
 playBtn.addEventListener("click", () => {
   if (S.playing) stopAudio(); else startAudio();
+});
+
+const collectBtn = document.getElementById("collectBtn");
+if (collectBtn) collectBtn.addEventListener("click", () => {
+  const captured = captureLastSeconds();
+  if (!captured) {
+    collectBtn.classList.remove("shake");
+    void collectBtn.offsetWidth;            /* 重启动画 */
+    collectBtn.classList.add("shake");
+    showCapResult(0, null);
+    return;
+  }
+  const blob = encodeWAV(captured.samples, captured.sr);
+  collectBtn.classList.add("done");
+  setTimeout(() => collectBtn.classList.remove("done"), 1600);
+  showCapResult(captured.seconds, blob);
+  /* 桌面/安卓直接下载；iOS 若拦截，用浮层里的音频长按保存 */
+  try {
+    const a = document.createElement("a");
+    a.href = capDl.href;
+    a.download = capDl.download;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {}
 });
 
 /* 乐器跟随场景：品茶/围炉 = 古琴，对弈 = 手碟 */

@@ -261,7 +261,7 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
   <div class="topbar">
     <img id="logoTop" alt="Soniqa">
     <span class="brand" id="topBrand">声境时序钟</span>
-    <a class="back" id="topBack" href="./index.html">返回声境时序</a>
+    <a class="back" id="topBack" href="../index.html">返回声境时序</a>
   </div>
 
   <!-- ========== 制作视图 ========== -->
@@ -480,6 +480,7 @@ const SHICHEN=[
 {n:"戌",py:"xu",q:"黄昏",o:"心包经",y:"休闲"},{n:"亥",py:"hai",q:"人定",o:"三焦经",y:"安神"}];
 function shichenIndex(d){return Math.floor((d.getHours()+1)/2)%12;}
 const WEEK=["周日","周一","周二","周三","周四","周五","周六"];
+if(!String.prototype.padStart){String.prototype.padStart=function(len,ch){ch=String(ch||" ");let s=String(this);while(s.length<len)s=ch+s;return s;};}
 const p2=n=>String(n).padStart(2,"0");
 
 /* ===== 状态 ===== */
@@ -812,10 +813,7 @@ async function genStamp(){
   const {now,idx,shi}=fillNow();
   const dateVal=$("dateInput").value||`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`;
   const timeVal=$("timeInput").value||`${p2(now.getHours())}:${p2(now.getMinutes())}`;
-  const termInput=$("termInput").value.trim();
-  const termCn=idx>=0?TERMS[idx][0]:termInput;
-  const termEn=idx>=0?TERMS_EN[idx]:(lang==="en"?termInput:"");
-  const term=lang==="en"?(termEn||termCn):(termCn||termInput);
+  const term=$("termInput").value.trim()||TERMS[idx][0];
   const shiTxt=$("shiInput").value.trim()||`${shi.n}时 · ${shi.q}`;
   const yang=$("yangInput").value.trim()||`${shi.o}当令 · 宜${shi.y}`;
   let words=$("wordsInput").value.trim();
@@ -828,7 +826,7 @@ async function genStamp(){
   let photoForUpload=photoData;
   try{ if(photoData) photoForUpload=await compressImage(photoData); }catch(e){}
 
-  const rec={id:no,dateVal,timeVal,term,termCn,termEn,termIdx:idx,shiIdx:shichenIndex(now),shiTxt,yang,words,lang,photoData:photoForUpload,soundId:"auto",dur:10,timeSource:photoTakenAt?"photo":"send",replyTo,createdAt:Date.now(),audioUrl:audioUrl||"",audioMime:audioMime||""};
+  const rec={id:no,dateVal,timeVal,term,termIdx:idx,shiIdx:shichenIndex(now),shiTxt,yang,words,lang,photoData:photoForUpload,soundId:"auto",dur:10,timeSource:photoTakenAt?"photo":"send",replyTo,createdAt:Date.now(),audioUrl:audioUrl||"",audioMime:audioMime||""};
   lastRec=rec;
   renderStamp(rec);
   try{localStorage.setItem("soniqa_last_stamp",JSON.stringify(rec));}catch(e){}
@@ -873,15 +871,12 @@ function renderStamp(rec){
   const [y,m,d]=rec.dateVal.split("-");
   const dt=new Date(rec.dateVal+"T"+(rec.timeVal||"00:00"));
   const wIdx=dt.getDay();
-  let idx=(rec.termIdx!=null&&rec.termIdx>=0)?rec.termIdx:TERMS.findIndex(t=>t[0]===rec.term);
-  if(idx<0)idx=TERMS_EN.findIndex(t=>t===rec.term||t.split(" ")[0]===rec.term);
-  const termCn=rec.termCn||(idx>=0?TERMS[idx][0]:(TERMS.find(t=>t[0]===rec.term)?.[0]||""));
-  const termEn=rec.termEn||(idx>=0?TERMS_EN[idx]:(lang==="en"?(rec.term||""):""));
+  const idx=(rec.termIdx!=null&&rec.termIdx>=0)?rec.termIdx:TERMS.findIndex(t=>t[0]===rec.term);
   const shi=(rec.shiIdx!=null)?SHICHEN[rec.shiIdx]:null;
   const T=I18N[lang]||I18N.cn;
   $("pBrand").textContent=T.brand;
-  $("pTerm").textContent=termCn||rec.term||"";
-  $("pTermEn").textContent=termEn||"";
+  $("pTerm").textContent=rec.term||(idx>=0?TERMS[idx][0]:"");
+  $("pTermEn").textContent=(idx>=0?TERMS_EN[idx]:"")||"";
   $("pmDate").textContent=`${y}.${m}.${d}`;
   const dur=rec.dur||10;
   $("pShiTime").textContent=shi?T.shiTime(shi):(rec.shiTxt||"");

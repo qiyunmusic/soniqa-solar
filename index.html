@@ -886,7 +886,7 @@ function __sqEncodeWav(samples,rate){
   ws(36,"data");dv.setUint32(40,samples.length*2,true);
   let o=44;
   for(let i=0;i<samples.length;i++){const v=Math.max(-1,Math.min(1,samples[i]));dv.setInt16(o,v<0?v*0x8000:v*0x7fff,true);o+=2;}
-  return new Blob([buf],{type:"audio/wav"});
+  return new Uint8Array(buf);
 }
 function initRingBuffer(){
   try{
@@ -918,18 +918,16 @@ function exportLast10s(){
 document.addEventListener("click",e=>{
   const a=e.target&&e.target.closest&&e.target.closest("#stampEntry");
   if(!a)return;
-  e.preventDefault();
-  const go=()=>{location.href=a.getAttribute("href")||"stamp.html";};
+  /* 同步截取并写入，不拦截默认跳转：iOS 不允许在异步回调里导航 */
   try{
-    const blob=exportLast10s();
-    if(!blob){go();return;}
-    const fr=new FileReader();
-    fr.onload=()=>{
-      try{localStorage.setItem("soniqa_recent_audio",JSON.stringify({dataUrl:fr.result,mime:"audio/wav",at:Date.now()}));}catch(err){}
-      go();
-    };
-    fr.onerror=go;fr.readAsDataURL(blob);
-  }catch(err){go();}
+    const bytes=exportLast10s();
+    if(bytes&&bytes.length){
+      let bin="",CH=0x8000;
+      for(let i=0;i<bytes.length;i+=CH){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));}
+      const dataUrl="data:audio/wav;base64,"+btoa(bin);
+      try{localStorage.setItem("soniqa_recent_audio",JSON.stringify({dataUrl,mime:"audio/wav",at:Date.now()}));}catch(err){}
+    }
+  }catch(err){}
 });
 let airGain = null, airFilter = null, airSrc = null;
 let instBus = null, instWet = null, instConv = null, instFar = null;

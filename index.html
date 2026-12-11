@@ -536,7 +536,7 @@
     <div class="until" id="untilTxt">距大雪 15 天</div>
   </div>
 
-  <div class="more"><span id="moreTxt">更多声境音乐</span><a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a><span class="more-sep">·</span><button class="fav-entry" id="favEntry" type="button">我的收藏<span id="favCount"></span></button></div>
+  <div class="more"><span id="moreTxt">更多声境音乐</span><a class="site" href="https://soniqa.netlify.app/" target="_blank" rel="noopener">soniqa.netlify.app</a><span class="more-sep">·</span><button class="fav-entry" id="favEntry" type="button">我的收藏<span id="favCount"></span></button><span class="more-sep">·</span><a class="site" id="stampEntry" href="stamp.html">寄节气声笺</a></div>
   <div class="copyright" id="copyMain"></div>
 </div>
 
@@ -942,6 +942,76 @@ S.trialTerm = null;
 
 
 let ac = null, master = null, comp = null, analyser = null, freqData = null, cap = null;
+
+/* ===== 节气声笺：滚动录制最近 10 秒（Web Audio 总线 → MediaRecorder）===== */
+let __sqRec = null, __sqChunks = [], __sqMime = "", __sqTimer = null;
+function __sqPickMime() {
+  if (!window.MediaRecorder) return "";
+  const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  for (const m of cands) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+  return "";
+}
+function __sqSave(blob) {
+  try {
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        localStorage.setItem("soniqa_recent_audio", JSON.stringify({
+          dataUrl: fr.result, mime: blob.type || __sqMime || "audio/webm", at: Date.now()
+        }));
+      } catch (e) {}
+    };
+    fr.readAsDataURL(blob);
+  } catch (e) {}
+}
+function __sqBeginSegment(dest) {
+  if (!ac || ac.state === "closed") return;
+  __sqChunks = [];
+  try {
+    __sqRec = new MediaRecorder(dest.stream, __sqMime ? { mimeType: __sqMime } : undefined);
+  } catch (e) { __sqRec = null; return; }
+  __sqRec.ondataavailable = ev => { if (ev.data && ev.data.size) __sqChunks.push(ev.data); };
+  __sqRec.onstop = () => {
+    const blob = new Blob(__sqChunks, { type: __sqMime || "audio/webm" });
+    if (blob.size > 1200) __sqSave(blob);
+    __sqRec = null;
+    if (ac && ac.state !== "closed") setTimeout(() => __sqBeginSegment(dest), 150);
+  };
+  __sqRec.start();
+  clearTimeout(__sqTimer);
+  __sqTimer = setTimeout(() => { try { if (__sqRec && __sqRec.state === "recording") __sqRec.stop(); } catch (e) {} }, 10000);
+}
+function startRecentRecorder() {
+  try {
+    if (!window.MediaRecorder || !ac || !master || __sqRec) return;
+    __sqMime = __sqPickMime();
+    const dest = ac.createMediaStreamDestination();
+    master.connect(dest);
+    __sqBeginSegment(dest);
+  } catch (e) {}
+}
+/* 跳转声笺页前，把当前未结束的一段也落盘（不足 10 秒也保留） */
+function flushRecentAudio() {
+  return new Promise(resolve => {
+    try {
+      if (__sqRec && __sqRec.state === "recording") {
+        __sqRec.onstop = () => {
+          const blob = new Blob(__sqChunks, { type: __sqMime || "audio/webm" });
+          if (blob.size > 1200) __sqSave(blob);
+          __sqRec = null;
+          resolve();
+        };
+        __sqRec.stop();
+      } else resolve();
+    } catch (e) { resolve(); }
+  });
+}
+document.addEventListener("click", e => {
+  const a = e.target && e.target.closest && e.target.closest("#stampEntry");
+  if (!a) return;
+  e.preventDefault();
+  flushRecentAudio().then(() => { location.href = a.getAttribute("href") || "stamp.html"; });
+});
 let airGain = null, airFilter = null, airSrc = null;
 let instBus = null, instWet = null, instConv = null, instFar = null;
 let waterLowSrc = null, waterLowG = null, waterHighSrc = null, waterHighG = null;
@@ -2430,6 +2500,7 @@ const mask = document.getElementById("mask");
 
 async function startAudio() {
   if (!ac) buildAudio();
+  try { startRecentRecorder(); } catch (e) {}
   if (ac.state === "suspended") await ac.resume();
   if (!S.bufReady) {
     try { await loadRealLayers(); } catch (e) { console.warn("素材解码失败，回退合成音", e); trackEvent("audio_fail"); }

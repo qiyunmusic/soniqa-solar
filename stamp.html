@@ -276,7 +276,7 @@ button,a{touch-action:manipulation}
   <!-- ========== 制作视图 ========== -->
   <section id="makeView">
     <h1 id="pageTitle">寄一枚节气邮票</h1>
-    <p class="subtitle" id="subTitle">上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这 10 秒。</p>
+    <p class="subtitle" id="subTitle">上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这一刻的声音。</p>
     <div class="lang-switch" id="langSwitchMake" style="margin:0 0 16px">
       <button type="button" data-lang="cn" class="on">中文</button>
       <button type="button" data-lang="en">English</button>
@@ -319,7 +319,7 @@ button,a{touch-action:manipulation}
           <label class="pick" for="audioInput">选择音频</label>
           <input type="file" id="audioInput" accept="audio/*">
         </div>
-        <div class="hint" id="autoHint">已自动收录你点「寄一枚节气邮票」前的 10 秒，无需选择或上传。</div>
+        <div class="hint" id="autoHint">先在主站播放约 10 秒，再点「寄节气声笺」。</div>
         <div class="hint" id="audioSrc" hidden></div>
       </div>
 
@@ -363,7 +363,7 @@ button,a{touch-action:manipulation}
               <span class="ph" id="photoPh">你的照片</span>
               <span class="photo-time" id="photoTimeStamp" hidden></span>
               <div class="handwrite" id="pWords">我开动了，你吃了吗？</div>
-              <div class="sound-hand" id="pSoundTxt">扫码听听，感受这一刻的时光。</div>
+              <div class="sound-hand" id="pSoundTxt">扫码聆听，这一刻的美妙时光。</div>
               <div class="side-words" id="pSideWords">送给你这一刻的音乐时光</div>
               <span id="pBars" hidden></span>
             </div>
@@ -2917,8 +2917,8 @@ const SHI_EN={
 const WEEK_EN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTH_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const I18N={
-  cn:{brand:"声境时序钟",sound:"扫码聆听，这一刻的美妙时光。",sideWords:"送给你这一刻的音乐时光",foot:"节气声笺",note:"时令文化参考，不构成医疗建议",photoPh:"你的照片",qr1:"扫码聆听此刻",qr2:"节气声笺 · 一张可以听的明信片",faceCap:"此刻声音",
-    sub:"上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这 10 秒。",
+  cn:{brand:"声境时序钟",sound:"扫码聆听，这一刻的美妙时光。",sideWords:"送给你这一刻的音乐时光",foot:"节气声笺",note:"时令文化参考，不构成医疗建议",photoPh:"你的照片",faceCap:"此刻声音",
+    sub:"上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这一刻的声音。",
     lbPhoto:"照片（视觉主体）",upTxt:"点击上传照片",lbWords:"想说的一句话",
     pickHint:"点一句直接填入；也可以在上方改成你自己的话。",lbSound:"此刻的声音",
     autoHint:"先在主站播放约 10 秒，再点「寄节气声笺」。",
@@ -2934,8 +2934,8 @@ const I18N={
       copyLink:"分享链接",saveImg:"分享/保存图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"分享/保存图片",recvSave:"保存声音到手机",
       reply:()=>"想回这封信？生成一枚邮票，把分享链接发给对方，就等于寄回一枚邮票。"}
   },
-  en:{brand:"SONIQA SOLARTIME",sound:"Scan to listen to this beautiful moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to listen to this moment",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
-    sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear these 10 seconds.",
+  en:{brand:"SONIQA SOLARTIME",sound:"Scan to listen to this beautiful moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",faceCap:"SOUND",
+    sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear this moment.",
     lbPhoto:"Photo (visual focus)",upTxt:"Tap to upload a photo",lbWords:"A few words for this moment",
     pickHint:"Tap a line to fill it, or write your own above.",lbSound:"Sound of this moment",
     autoHint:"Play the music on the main page for about 10 seconds, then tap Create.",
@@ -3057,7 +3057,7 @@ $("photoInput").addEventListener("change",async e=>{
   r.readAsDataURL(f);
 });
 
-/* 音频：正式版自动取点击前 10 秒混音；原型仅做试听动画 */
+/* 音频试听与时长显示 */
 $("mockPlay").addEventListener("click",()=>{
   if(audioUrl){const a=new Audio(audioUrl);a.play().catch(()=>{});$("mockPlay").textContent="❚❚";a.onended=()=>$("mockPlay").textContent="▶";return;}
   mockPlaying=!mockPlaying;$("mockPlay").textContent=mockPlaying?"❚❚":"▶";

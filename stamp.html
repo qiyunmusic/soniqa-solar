@@ -2932,7 +2932,7 @@ const I18N={
     pm:(term)=>term,
     ui:{title:"寄一枚节气邮票",gen:"生成我的节气邮票",viewMake:"你的节气声笺",viewRecv:"你收到一枚节气声笺",
       copyLink:"分享链接",saveImg:"保存邮票图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"保存图片",recvSave:"保存声音到手机",
-      reply:id=>`你正在回复一枚节气声笺（No.${id}）。生成后将作为「回信」寄回，对话会串在同一封信里。`}
+      reply:()=>"想回这封信？生成一枚邮票，把分享链接发给对方，就等于寄回一枚邮票。"}
   },
   en:{brand:"SONIQA SOLARTIME",sound:"Scan to hear this moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to hear these {n} seconds",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
     sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear these 10 seconds.",
@@ -2949,7 +2949,7 @@ const I18N={
     pm:(term,idx)=>idx>=0?TERMS_EN[idx].split(" ")[0].toUpperCase():term,
     ui:{title:"Your Solar Stamp",gen:"Create my Solar Stamp",viewMake:"Your Solar Stamp",viewRecv:"You received a Solar Stamp",
       copyLink:"Share link",saveImg:"Save stamp image",edit:"Edit",replyBtn:"Reply with a stamp",copyView:"Share link",saveView:"Save image",recvSave:"Save sound",
-      reply:id=>`You are replying to a Solar Stamp (No.${id}). It will be sent back as a reply and stays in the same thread.`}
+      reply:()=>"Reply to this letter: create a Solar Stamp and share its link to send it back."}
   }
 };
 let lang="cn";
@@ -3300,6 +3300,7 @@ function setLang(l){
   [["termInput",T2.phTerm],["shiInput",T2.phShi],["yangInput",T2.phYang]].forEach(([id,v])=>{const e=$(id);if(e)e.placeholder=v;});
   setTxt("copyLinkBtn",U.copyLink);setTxt("saveImgBtn",U.saveImg);setTxt("editBtn",U.edit);
   setTxt("replyBtn",U.replyBtn);setTxt("copyViewBtn",U.copyView);setTxt("saveViewBtn",U.saveView);setTxt("recvDownload",U.recvSave);
+  const rb=$("replyBanner");if(rb&&rb.classList.contains("show"))rb.textContent=U.reply();
   refreshAutoFields(l);
   requestAnimationFrame(()=>fitStampText());
 }

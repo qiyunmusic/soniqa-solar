@@ -2917,7 +2917,7 @@ const SHI_EN={
 const WEEK_EN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTH_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const I18N={
-  cn:{brand:"声境时序钟",sound:"扫码听听，感受这一刻的时光。",sideWords:"送给你这一刻的音乐时光",foot:"节气声笺",note:"时令文化参考，不构成医疗建议",photoPh:"你的照片",qr1:"扫码听这 {n} 秒",qr2:"节气声笺 · 一张可以听的明信片",faceCap:"此刻声音",
+  cn:{brand:"声境时序钟",sound:"扫码聆听，这一刻的美妙时光。",sideWords:"送给你这一刻的音乐时光",foot:"节气声笺",note:"时令文化参考，不构成医疗建议",photoPh:"你的照片",qr1:"扫码聆听此刻",qr2:"节气声笺 · 一张可以听的明信片",faceCap:"此刻声音",
     sub:"上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这 10 秒。",
     lbPhoto:"照片（视觉主体）",upTxt:"点击上传照片",lbWords:"想说的一句话",
     pickHint:"点一句直接填入；也可以在上方改成你自己的话。",lbSound:"此刻的声音",
@@ -2934,7 +2934,7 @@ const I18N={
       copyLink:"分享链接",saveImg:"分享/保存图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"分享/保存图片",recvSave:"保存声音到手机",
       reply:()=>"想回这封信？生成一枚邮票，把分享链接发给对方，就等于寄回一枚邮票。"}
   },
-  en:{brand:"SONIQA SOLARTIME",sound:"Scan to hear this moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to hear these {n} seconds",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
+  en:{brand:"SONIQA SOLARTIME",sound:"Scan to listen to this beautiful moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to listen to this moment",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
     sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear these 10 seconds.",
     lbPhoto:"Photo (visual focus)",upTxt:"Tap to upload a photo",lbWords:"A few words for this moment",
     pickHint:"Tap a line to fill it, or write your own above.",lbSound:"Sound of this moment",
@@ -3253,10 +3253,10 @@ function renderStamp(rec){
   requestAnimationFrame(()=>{fitStampText();applyPhotoTone();});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitStampText());
 }
-/* 二维码：阶段三接入云端后，把 shareLink 换成线上唯一邮票链接 */
+/* 二维码：邮票图片用于朋友圈传播，固定指向声境时序钟主站；一对一寄信仍用 shareLink 复制邮票链接 */
 function renderQR(id){
   const box=$("qrImg");if(!box||typeof qrcode!=="function")return;
-  const url=shareLink(id);
+  const url=mainSiteUrl();
   try{
     const qr=qrcode(0,"M");qr.addData(url);qr.make();
     const n=qr.getModuleCount(),cell=8,margin=2,size=(n+margin*2)*cell;
@@ -3404,6 +3404,17 @@ function copyText(txt,ok){
   else fallbackCopy(txt,ok);
 }
 function fallbackCopy(txt,ok){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(ok||"已复制");}catch(e){toast("复制失败，请手动选择");}ta.remove();}
+function mainSiteUrl(){
+  try{
+    const u=new URL(location.href);
+    if(/(^|\.)github\.io$/.test(u.hostname)){
+      let p=u.pathname.replace(/stamp\.html.*$/,"");
+      if(!p.endsWith("/"))p+="/";
+      return u.origin+p;
+    }
+  }catch(e){}
+  return "https://qiyunmusic.github.io/soniqa-solar/";
+}
 function shareLink(id){const base=location.href.split("#")[0].split("?")[0];return base+"#/view?id="+encodeURIComponent(id||"demo");}
 function currentShareId(){
   if(lastRec&&lastRec.id)return lastRec.id;
@@ -3447,7 +3458,7 @@ async function exportPoster(){
       if(blob&&navigator.canShare){
         const file=new File([blob],fileName,{type:"image/png"});
         if(navigator.canShare({files:[file]})){
-          await navigator.share({files:[file],title:"节气声笺",text:"送你一枚节气声笺，扫码听这 10 秒"});
+          await navigator.share({files:[file],title:"节气声笺",text:"送你一枚节气声笺，扫码聆听此刻"});
           return;
         }
       }

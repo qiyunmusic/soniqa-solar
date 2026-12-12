@@ -427,7 +427,6 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
         <button class="btn ghost" id="copyViewBtn">复制这枚邮票链接</button>
         <button class="btn ghost" id="saveViewBtn">保存图片</button>
       </div>
-      <button class="btn ghost" id="backMakeBtn">我也要做一枚</button>
     </div>
   </section>
 </div>
@@ -3189,14 +3188,26 @@ function renderStamp(rec){
   $("pFoot").textContent=T.foot;
   $("pNo").textContent="No."+rec.id;
   $("photoPh").textContent=T.photoPh;
-  const pImg=$("photoStamp");
+  const pImg=$("photoStamp"),phEl=$("photoPh");
   if(rec.photoData){
-    pImg.src=rec.photoData;pImg.style.display="block";$("photoPh").style.display="none";
-    pImg.onload=applyPhotoTone;
-    if(pImg.complete&&pImg.naturalWidth)applyPhotoTone();
+    pImg.style.display="block";phEl.style.display="none";phEl.style.cursor="";phEl.onclick=null;
     const ts=$("photoTimeStamp");ts.hidden=false;ts.textContent=`${Number(m)}/${Number(d)} ${rec.timeVal||""}`.trim();
+    let tries=0;
+    const loadPhoto=()=>{
+      pImg.onload=()=>{applyPhotoTone();};
+      pImg.onerror=()=>{
+        if(tries<2){tries++;setTimeout(loadPhoto,500*tries);return;}
+        pImg.style.display="none";
+        phEl.style.display="block";
+        phEl.textContent=lang==="en"?"Photo unavailable — tap to retry":"照片加载失败，点击重试";
+        phEl.style.cursor="pointer";
+        phEl.onclick=()=>{phEl.style.display="none";pImg.style.display="block";tries=0;loadPhoto();};
+      };
+      pImg.src=rec.photoData;
+    };
+    loadPhoto();
   }else{
-    pImg.style.display="none";$("photoPh").style.display="block";
+    pImg.style.display="none";phEl.style.display="block";phEl.textContent=T.photoPh;
     $("photoTimeStamp").hidden=true;
     const root=document.querySelector(".ticket-main");if(root)root.classList.remove("photo-light");
   }
@@ -3354,7 +3365,7 @@ function showMake(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $("editBtn").addEventListener("click",showMake);
-$("backMakeBtn").addEventListener("click",showMake);
+const __backMake=$("backMakeBtn");if(__backMake)__backMake.addEventListener("click",showMake);
 
 function copyText(txt,ok){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast(ok||"已复制")).catch(()=>fallbackCopy(txt,ok));}

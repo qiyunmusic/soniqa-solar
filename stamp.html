@@ -246,6 +246,15 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
 .actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:rgba(20,17,12,.94);border:1px solid var(--line);color:#f0e4cc;font-size:13px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
+.share-mask{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;z-index:120;padding:0}
+.share-mask.show{display:flex}
+.share-sheet{width:100%;max-width:460px;box-sizing:border-box;background:#211a10;border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+.share-title{color:#f0e4cc;font-size:15px;letter-spacing:.12em;text-align:center;margin:0 0 14px}
+.share-url{width:100%;box-sizing:border-box;background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:10px;color:#e6d9bf;font-size:13px;line-height:1.5;padding:11px 12px;margin:0 0 8px;word-break:break-all;-webkit-user-select:text;user-select:text}
+.share-tip{color:#a99878;font-size:12px;text-align:center;margin:0 0 14px;line-height:1.6}
+.share-sheet .btn{margin-top:10px}
+.btn:active{transform:scale(.985)}
+button,a{touch-action:manipulation}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .view-only .form-block{display:none}
 .reply-banner{display:none;background:rgba(154,123,70,.14);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--gold-soft);line-height:1.6;margin-bottom:14px}
@@ -432,6 +441,16 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="share-mask" id="shareSheet" role="dialog" aria-modal="true" aria-label="分享链接">
+  <div class="share-sheet">
+    <div class="share-title" id="shareTitle">分享这枚节气声笺</div>
+    <input class="share-url" id="shareUrlInput" readonly inputmode="url">
+    <p class="share-tip" id="shareTip">长按链接可选择复制，或点下方按钮一键复制</p>
+    <button class="btn" id="shareCopyBtn" type="button">复制链接</button>
+    <button class="btn ghost" id="shareCloseBtn" type="button">关闭</button>
+  </div>
+</div>
 
 <script>
 /*!
@@ -3385,8 +3404,31 @@ function copyText(txt,ok){
 }
 function fallbackCopy(txt,ok){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(ok||"已复制");}catch(e){toast("复制失败，请手动选择");}ta.remove();}
 function shareLink(id){const base=location.href.split("#")[0];return base+"#/view?id="+encodeURIComponent(id||"demo");}
-$("copyLinkBtn").addEventListener("click",()=>copyText(shareLink($("pNo").textContent.replace("No.","")),"分享链接已复制，发给TA吧"));
-$("copyViewBtn").addEventListener("click",()=>copyText(location.href,"分享链接已复制"));
+function currentShareId(){
+  if(lastRec&&lastRec.id)return lastRec.id;
+  return $("pNo").textContent.replace("No.","").trim();
+}
+function openShare(url){
+  const sheet=$("shareSheet"),input=$("shareUrlInput");
+  if(!sheet||!input)return;
+  input.value=url;
+  $("shareTitle").textContent=lang==="en"?"Share this Solar Stamp":"分享这枚节气声笺";
+  $("shareTip").textContent=lang==="en"?"Long-press the link to copy, or tap Copy link.":"长按链接可选择复制，或点下方按钮一键复制";
+  $("shareCopyBtn").textContent=lang==="en"?"Copy link":"复制链接";
+  $("shareCloseBtn").textContent=lang==="en"?"Close":"关闭";
+  sheet.classList.add("show");
+  setTimeout(()=>{try{input.focus();input.select();}catch(e){}},80);
+}
+function closeShare(){const s=$("shareSheet");if(s)s.classList.remove("show");}
+$("copyLinkBtn").addEventListener("click",()=>openShare(shareLink(currentShareId())));
+$("copyViewBtn").addEventListener("click",()=>openShare(shareLink(currentShareId())));
+$("shareCloseBtn").addEventListener("click",closeShare);
+$("shareSheet").addEventListener("click",e=>{if(e.target===$("shareSheet"))closeShare();});
+$("shareCopyBtn").addEventListener("click",()=>{
+  const input=$("shareUrlInput");
+  try{input.focus();input.select();}catch(e){}
+  copyText(input.value,"分享链接已复制");
+});
 async function exportPoster(){
   if(typeof html2canvas!=="function"){toast("导出组件未加载，请截图保存");return;}
   const poster=$("poster"),main=document.querySelector(".ticket-main");

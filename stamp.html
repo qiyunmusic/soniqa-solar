@@ -2868,7 +2868,7 @@ function initRecentAudio(){
     if(Date.now()-(o.at||0)>24*3600*1000){localStorage.removeItem("soniqa_recent_audio");return;}
     audioUrl=o.dataUrl;audioMime=o.mime||"";audioName="主站最近10秒";
     const src=$("audioSrc");
-    if(src){src.hidden=false;src.textContent=lang==="en"?"Captured from Solartime — the last 10 seconds.":"已自动截取声境时序钟最近 10 秒，可直接试听或更换。";}
+    if(src){src.hidden=false;src.innerHTML='已截取声境时序钟最近 10 秒，可直接试听或更换。<br><span style="opacity:.68;font-size:.9em">Last 10 seconds captured from Solartime — preview or replace it.</span>';}
     $("audioDur").textContent="0:10";
   }catch(e){}
 }
@@ -2921,7 +2921,7 @@ const I18N={
     sub:"上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这 10 秒。",
     lbPhoto:"照片（视觉主体）",upTxt:"点击上传照片",lbWords:"想说的一句话",
     pickHint:"点一句直接填入；也可以在上方改成你自己的话。",lbSound:"此刻的声音",
-    autoHint:"先在主站播放音乐、听满约 10 秒，再点「寄节气声笺」；生成时会自动截取点击前的 10 秒，无需录音或上传。",
+    autoHint:"先在主站播放约 10 秒，再点「寄节气声笺」。",
     lbStamp:"邮戳时间",
     phTerm:"节气",phShi:"时辰",phYang:"当令养生",
     footHint:"节气与时辰养生内容仅作传统文化参考，不构成医疗建议。",
@@ -2938,7 +2938,7 @@ const I18N={
     sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear these 10 seconds.",
     lbPhoto:"Photo (visual focus)",upTxt:"Tap to upload a photo",lbWords:"A few words for this moment",
     pickHint:"Tap a line to fill it, or write your own above.",lbSound:"Sound of this moment",
-    autoHint:"Play the music on the main page for about 10 seconds, then tap Create. The last 10 seconds are captured automatically — no recording or upload needed.",
+    autoHint:"Play the music on the main page for about 10 seconds, then tap Create.",
     lbStamp:"Postmark time",
     phTerm:"Solar term",phShi:"Shichen",phYang:"Wellness note",
     footHint:"Solar-term and shichen wellness notes are cultural reference only, not medical advice.",

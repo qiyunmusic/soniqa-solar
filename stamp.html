@@ -2858,6 +2858,22 @@ async function uploadMedia(path,blob,contentType){
   const {error}=await sb.storage.from(SUPA_BUCKET).upload(path,blob,{contentType,upsert:true,cacheControl:"3600"});
   if(error)throw error;
 }
+/* 音频来源提示：跟随当前语言，中文页只显示中文、英文页只显示英文 */
+let audioSrcMode=null;
+let audioFileName="";
+function renderAudioSrc(){
+  const src=$("audioSrc");
+  if(!src)return;
+  if(!audioSrcMode){src.hidden=true;return;}
+  src.hidden=false;
+  if(audioSrcMode==="auto"){
+    src.textContent=lang==="en"
+      ?"Last 10 seconds captured from Solartime — preview or replace it."
+      :"已截取声境时序钟最近 10 秒，可直接试听或更换。";
+  }else{
+    src.textContent=(lang==="en"?"Selected: ":"已选择：")+audioFileName;
+  }
+}
 /* 读取主站滚动录制并写入 localStorage 的最近 10 秒 */
 function initRecentAudio(){
   try{
@@ -2867,8 +2883,8 @@ function initRecentAudio(){
     if(!o||!o.dataUrl)return;
     if(Date.now()-(o.at||0)>24*3600*1000){localStorage.removeItem("soniqa_recent_audio");return;}
     audioUrl=o.dataUrl;audioMime=o.mime||"";audioName="主站最近10秒";
-    const src=$("audioSrc");
-    if(src){src.hidden=false;src.innerHTML='已截取声境时序钟最近 10 秒，可直接试听或更换。<br><span style="opacity:.68;font-size:.9em">Last 10 seconds captured from Solartime — preview or replace it.</span>';}
+    audioSrcMode="auto";audioFileName="";
+    renderAudioSrc();
     $("audioDur").textContent="0:10";
   }catch(e){}
 }
@@ -2877,8 +2893,8 @@ $("audioInput").addEventListener("change",e=>{
   const r=new FileReader();
   r.onload=()=>{
     audioUrl=r.result;audioMime=f.type||"";audioName=f.name;
-    const src=$("audioSrc");
-    if(src){src.hidden=false;src.textContent=(lang==="en"?"Selected: ":"已选择：")+f.name;}
+    audioSrcMode="file";audioFileName=f.name;
+    renderAudioSrc();
     $("audioDur").textContent="0:10";
   };
   r.readAsDataURL(f);
@@ -3302,6 +3318,7 @@ function setLang(l){
   setTxt("replyBtn",U.replyBtn);setTxt("copyViewBtn",U.copyView);setTxt("saveViewBtn",U.saveView);setTxt("recvDownload",U.recvSave);
   const rb=$("replyBanner");if(rb&&rb.classList.contains("show"))rb.textContent=U.reply();
   refreshAutoFields(l);
+  renderAudioSrc();
   requestAnimationFrame(()=>fitStampText());
 }
 /* 问候/扫码句尽量保持一行：字号随字数缩小；实在过长才允许换行 */

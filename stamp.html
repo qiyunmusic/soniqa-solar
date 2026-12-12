@@ -419,7 +419,7 @@ button,a{touch-action:manipulation}
     <div class="actions" id="makeActions">
       <button class="btn" id="copyLinkBtn">分享链接</button>
       <div class="row-btns">
-        <button class="btn ghost" id="saveImgBtn">保存邮票图片</button>
+        <button class="btn ghost" id="saveImgBtn">分享/保存图片</button>
         <button class="btn ghost" id="editBtn">返回修改</button>
       </div>
     </div>
@@ -434,7 +434,7 @@ button,a{touch-action:manipulation}
       <button class="btn" id="replyBtn">我也回寄一枚</button>
       <div class="row-btns">
         <button class="btn ghost" id="copyViewBtn">分享链接</button>
-        <button class="btn ghost" id="saveViewBtn">保存图片</button>
+        <button class="btn ghost" id="saveViewBtn">分享/保存图片</button>
       </div>
     </div>
   </section>
@@ -2921,7 +2921,7 @@ const I18N={
     sub:"上传一张照片，写下此刻的话；生成瞬间自动填入日期、节气、时辰与当令养生。对方点开链接，就能听到这 10 秒。",
     lbPhoto:"照片（视觉主体）",upTxt:"点击上传照片",lbWords:"想说的一句话",
     pickHint:"点一句直接填入；也可以在上方改成你自己的话。",lbSound:"此刻的声音",
-    autoHint:"已自动收录你点「寄一枚节气邮票」前的 10 秒，无需选择或上传。",
+    autoHint:"先在主站播放音乐、听满约 10 秒，再点「寄节气声笺」；生成时会自动截取点击前的 10 秒，无需录音或上传。",
     lbStamp:"邮戳时间",
     phTerm:"节气",phShi:"时辰",phYang:"当令养生",
     footHint:"节气与时辰养生内容仅作传统文化参考，不构成医疗建议。",
@@ -2931,14 +2931,14 @@ const I18N={
     shiMer:(s)=>`${s.o}当令`,
     pm:(term)=>term,
     ui:{title:"寄一枚节气邮票",gen:"生成我的节气邮票",viewMake:"你的节气声笺",viewRecv:"你收到一枚节气声笺",
-      copyLink:"分享链接",saveImg:"保存邮票图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"保存图片",recvSave:"保存声音到手机",
+      copyLink:"分享链接",saveImg:"分享/保存图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"分享/保存图片",recvSave:"保存声音到手机",
       reply:()=>"想回这封信？生成一枚邮票，把分享链接发给对方，就等于寄回一枚邮票。"}
   },
   en:{brand:"SONIQA SOLARTIME",sound:"Scan to hear this moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to hear these {n} seconds",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
     sub:"Upload a photo and write a few words. The date, solar term, shichen and wellness note are filled in automatically. Anyone with the link can hear these 10 seconds.",
     lbPhoto:"Photo (visual focus)",upTxt:"Tap to upload a photo",lbWords:"A few words for this moment",
     pickHint:"Tap a line to fill it, or write your own above.",lbSound:"Sound of this moment",
-    autoHint:"The 10 seconds before you tap Create are captured automatically — no selection or upload needed.",
+    autoHint:"Play the music on the main page for about 10 seconds, then tap Create. The last 10 seconds are captured automatically — no recording or upload needed.",
     lbStamp:"Postmark time",
     phTerm:"Solar term",phShi:"Shichen",phYang:"Wellness note",
     footHint:"Solar-term and shichen wellness notes are cultural reference only, not medical advice.",
@@ -2948,7 +2948,7 @@ const I18N={
     shiMer:(s)=>{const e=SHI_EN[s.n]||["",""];return `${e[2]} meridian`;},
     pm:(term,idx)=>idx>=0?TERMS_EN[idx].split(" ")[0].toUpperCase():term,
     ui:{title:"Your Solar Stamp",gen:"Create my Solar Stamp",viewMake:"Your Solar Stamp",viewRecv:"You received a Solar Stamp",
-      copyLink:"Share link",saveImg:"Save stamp image",edit:"Edit",replyBtn:"Reply with a stamp",copyView:"Share link",saveView:"Save image",recvSave:"Save sound",
+      copyLink:"Share link",saveImg:"Share / Save image",edit:"Edit",replyBtn:"Reply with a stamp",copyView:"Share link",saveView:"Share / Save image",recvSave:"Save sound",
       reply:()=>"Reply to this letter: create a Solar Stamp and share its link to send it back."}
   }
 };
@@ -3440,9 +3440,22 @@ async function exportPoster(){
     main.style.height=(main.clientWidth*1254/1254)+"px";
     const canvas=await html2canvas(poster,{scale:2,backgroundColor:"#16110b",useCORS:true,logging:false});
     const id=($("pNo").textContent||"").replace("No.","").trim()||"poster";
+    const fileName=`节气声笺-${id}.png`;
     const dataUrl=canvas.toDataURL("image/png");
+    try{
+      const blob=await new Promise(res=>canvas.toBlob(res,"image/png"));
+      if(blob&&navigator.canShare){
+        const file=new File([blob],fileName,{type:"image/png"});
+        if(navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"节气声笺",text:"送你一枚节气声笺，扫码听这 10 秒"});
+          return;
+        }
+      }
+    }catch(shareErr){
+      if(shareErr&&shareErr.name==="AbortError")return;
+    }
     const a=document.createElement("a");
-    a.download=`节气声笺-${id}.png`;
+    a.download=fileName;
     a.href=dataUrl;
     document.body.appendChild(a);a.click();a.remove();
     toast("海报已保存到相册/下载");

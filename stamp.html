@@ -3404,7 +3404,7 @@ function copyText(txt,ok){
   else fallbackCopy(txt,ok);
 }
 function fallbackCopy(txt,ok){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(ok||"已复制");}catch(e){toast("复制失败，请手动选择");}ta.remove();}
-function shareLink(id){const base=location.href.split("#")[0];return base+"#/view?id="+encodeURIComponent(id||"demo");}
+function shareLink(id){const base=location.href.split("#")[0].split("?")[0];return base+"#/view?id="+encodeURIComponent(id||"demo");}
 function currentShareId(){
   if(lastRec&&lastRec.id)return lastRec.id;
   return $("pNo").textContent.replace("No.","").trim();

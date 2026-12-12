@@ -408,7 +408,7 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
     </div>
 
     <div class="actions" id="makeActions">
-      <button class="btn" id="copyLinkBtn">复制分享链接</button>
+      <button class="btn" id="copyLinkBtn">分享链接</button>
       <div class="row-btns">
         <button class="btn ghost" id="saveImgBtn">保存邮票图片</button>
         <button class="btn ghost" id="editBtn">返回修改</button>
@@ -424,7 +424,7 @@ body[data-lang="en"] .pt-term .m-term-en{font-size:5.6px;letter-spacing:.1em}
       </div>
       <button class="btn" id="replyBtn">我也回寄一枚</button>
       <div class="row-btns">
-        <button class="btn ghost" id="copyViewBtn">复制这枚邮票链接</button>
+        <button class="btn ghost" id="copyViewBtn">分享链接</button>
         <button class="btn ghost" id="saveViewBtn">保存图片</button>
       </div>
     </div>
@@ -2912,6 +2912,7 @@ const I18N={
     shiMer:(s)=>`${s.o}当令`,
     pm:(term)=>term,
     ui:{title:"寄一枚节气邮票",gen:"生成我的节气邮票",viewMake:"你的节气声笺",viewRecv:"你收到一枚节气声笺",
+      copyLink:"分享链接",saveImg:"保存邮票图片",edit:"返回修改",replyBtn:"我也回寄一枚",copyView:"分享链接",saveView:"保存图片",recvSave:"保存声音到手机",
       reply:id=>`你正在回复一枚节气声笺（No.${id}）。生成后将作为「回信」寄回，对话会串在同一封信里。`}
   },
   en:{brand:"SONIQA SOLARTIME",sound:"Scan to hear this moment.",sideWords:"The music of this moment, for you",foot:"SOLAR STAMP",note:"Seasonal cultural notes only · not medical advice",photoPh:"Your photo",qr1:"Scan to hear these {n} seconds",qr2:"Solar Stamp · a listenable postcard",faceCap:"SOUND",
@@ -2928,6 +2929,7 @@ const I18N={
     shiMer:(s)=>{const e=SHI_EN[s.n]||["",""];return `${e[2]} meridian`;},
     pm:(term,idx)=>idx>=0?TERMS_EN[idx].split(" ")[0].toUpperCase():term,
     ui:{title:"Your Solar Stamp",gen:"Create my Solar Stamp",viewMake:"Your Solar Stamp",viewRecv:"You received a Solar Stamp",
+      copyLink:"Share link",saveImg:"Save stamp image",edit:"Edit",replyBtn:"Reply with a stamp",copyView:"Share link",saveView:"Save image",recvSave:"Save sound",
       reply:id=>`You are replying to a Solar Stamp (No.${id}). It will be sent back as a reply and stays in the same thread.`}
   }
 };
@@ -3134,8 +3136,9 @@ async function uploadStampToCloud(rec){
   const sb=getSb();
   if(!sb)return;
   const id=rec.id;
+  const paths={photo:null,audio:null};
+  // 文件存储为可选加速通道；即使失败，照片/音频也会以内联 base64 存入数据库
   try{
-    const paths={};
     if(rec.photoData){
       const p=`${id}/photo.jpg`;
       await uploadMedia(p,rec.photoData,"image/jpeg");
@@ -3147,9 +3150,16 @@ async function uploadStampToCloud(rec){
       await uploadMedia(p,blob,mime);
       paths.audio=p;
     }
+  }catch(mediaErr){
+    console.warn("media storage failed, inline into DB instead",mediaErr);
+  }
+  try{
     const row={
       share_id:id,lang:rec.lang,term:rec.term,shi_time:rec.shiTxt,meridian:rec.yang,words:rec.words,
-      photo_path:paths.photo||null,audio_path:paths.audio||null,audio_duration:rec.dur||10,
+      photo_path:paths.photo,audio_path:paths.audio,
+      photo_data:rec.photoData||null,
+      audio_data:rec.audioUrl||null,
+      audio_duration:rec.dur||10,
       reply_to:rec.replyTo?String(rec.replyTo):null
     };
     const {error}=await sb.from("stamps").insert(row);
@@ -3269,6 +3279,8 @@ function setLang(l){
   setTxt("lbWords",T2.lbWords);setTxt("pickHint",T2.pickHint);setTxt("lbSound",T2.lbSound);
   setTxt("autoHint",T2.autoHint);setTxt("lbStamp",T2.lbStamp);setTxt("footHint",T2.footHint);
   [["termInput",T2.phTerm],["shiInput",T2.phShi],["yangInput",T2.phYang]].forEach(([id,v])=>{const e=$(id);if(e)e.placeholder=v;});
+  setTxt("copyLinkBtn",U.copyLink);setTxt("saveImgBtn",U.saveImg);setTxt("editBtn",U.edit);
+  setTxt("replyBtn",U.replyBtn);setTxt("copyViewBtn",U.copyView);setTxt("saveViewBtn",U.saveView);setTxt("recvDownload",U.recvSave);
   refreshAutoFields(l);
   requestAnimationFrame(()=>fitStampText());
 }
@@ -3374,7 +3386,7 @@ function copyText(txt,ok){
 function fallbackCopy(txt,ok){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(ok||"已复制");}catch(e){toast("复制失败，请手动选择");}ta.remove();}
 function shareLink(id){const base=location.href.split("#")[0];return base+"#/view?id="+encodeURIComponent(id||"demo");}
 $("copyLinkBtn").addEventListener("click",()=>copyText(shareLink($("pNo").textContent.replace("No.","")),"分享链接已复制，发给TA吧"));
-$("copyViewBtn").addEventListener("click",()=>copyText(location.href,"邮票链接已复制"));
+$("copyViewBtn").addEventListener("click",()=>copyText(location.href,"分享链接已复制"));
 async function exportPoster(){
   if(typeof html2canvas!=="function"){toast("导出组件未加载，请截图保存");return;}
   const poster=$("poster"),main=document.querySelector(".ticket-main");
@@ -3446,8 +3458,8 @@ async function route(){
         rec={
           id:data.share_id,lang:data.lang||"cn",term:data.term||"",
           shiTxt:data.shi_time||"",yang:data.meridian||"",words:data.words||"",
-          photoData:data.photo_path?publicUrl(data.photo_path):"",
-          audioUrl:data.audio_path?publicUrl(data.audio_path):"",
+          photoData:data.photo_data||(data.photo_path?publicUrl(data.photo_path):""),
+          audioUrl:data.audio_data||(data.audio_path?publicUrl(data.audio_path):""),
           dur:Number(data.audio_duration)||10,replyTo:data.reply_to||null,
           dateVal,timeVal,termIdx:term?term.i:22,shiIdx:shichenIndex(d0)
         };
